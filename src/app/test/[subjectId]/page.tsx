@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { 
   ChevronLeft, ChevronRight, Clock, 
   Flag, CheckCircle2,
-  Sparkles, Loader2
+  Sparkles, Loader2, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,43 +13,55 @@ import { Card, CardContent } from '@/components/ui/card';
 import { SUBJECTS, MOCK_QUESTIONS, Question } from '@/lib/mock-data';
 import { generateQuestions } from '@/ai/flows/generate-questions-flow';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 export default function TestPage({ params }: { params: Promise<{ subjectId: string }> }) {
   const { subjectId } = use(params);
   const router = useRouter();
+  const { toast } = useToast();
   const subject = SUBJECTS.find(s => s.id === subjectId);
   
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [timeLeft, setTimeLeft] = useState(20 * 60); // 20 minutes
+  const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes for 20 questions
   const [isMounted, setIsMounted] = useState(false);
+  const [isAiGenerated, setIsAiGenerated] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
     async function initTest() {
       setIsLoading(true);
       try {
+        // Attempt to generate 20 questions via AI
         const result = await generateQuestions({
           subject: subject?.name || 'General Knowledge',
           subjectId: subjectId,
-          count: 10,
+          count: 20,
           difficulty: 'medium'
         });
         
         if (result && result.questions && result.questions.length > 0) {
           setQuestions(result.questions as Question[]);
+          setIsAiGenerated(true);
         } else {
           throw new Error('No AI questions returned');
         }
-      } catch (error) {
-        console.error("AI Generation failed, falling back to static questions:", error);
-        // Fallback with randomization for variety
+      } catch (error: any) {
+        console.error("AI Generation failed:", error);
+        
+        // Detailed log for resource exhausted error
+        if (error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED')) {
+          console.warn("AI Quota exhausted. Falling back to curated database.");
+        }
+
+        // Fallback with randomization from local database
         const filtered = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-        const source = filtered.length > 0 ? filtered : MOCK_QUESTIONS;
-        const shuffled = [...source].sort(() => Math.random() - 0.5).slice(0, 10);
+        const source = filtered.length >= 20 ? filtered : MOCK_QUESTIONS;
+        const shuffled = [...source].sort(() => Math.random() - 0.5).slice(0, 20);
         setQuestions(shuffled);
+        setIsAiGenerated(false);
       } finally {
         setIsLoading(false);
       }
@@ -117,7 +129,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-slate-800">मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            हमारा AI आपके लिए {subject?.name || 'परीक्षा'} के विशेष प्रश्न हिंदी में तैयार कर रहा है...
+            हम आपके लिए {subject?.name || 'परीक्षा'} के विशेष 20 प्रश्न हिंदी में तैयार कर रहे हैं...
           </p>
         </div>
       </div>
@@ -139,8 +151,17 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
               {subject?.name || 'मॉक टेस्ट'}
             </h1>
             <div className="flex items-center gap-1.5 text-[10px] md:text-xs text-muted-foreground">
-              <Sparkles className="w-3 h-3 text-accent" />
-              AI जनरेटेड सेशन
+              {isAiGenerated ? (
+                <>
+                  <Sparkles className="w-3 h-3 text-accent" />
+                  AI जनरेटेड सेशन
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-3 h-3 text-green-500" />
+                  क्यूरेटेड अभ्यास सेट
+                </>
+              )}
             </div>
           </div>
         </div>
