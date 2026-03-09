@@ -179,15 +179,15 @@ export const MOCK_QUESTIONS: Question[] = [
     tags: ['शब्दावली']
   },
 
-  // Additional mock questions to fulfill the requirement for a larger set
-  ...Array.from({ length: 50 }).map((_, i) => ({
+  // Additional mock questions to fulfill the requirement for a larger set in Hindi
+  ...Array.from({ length: 100 }).map((_, i) => ({
     id: `auto-${i}`,
     subjectId: ['gk', 'reasoning', 'math', 'hindi', 'english', 'computer', 'current-affairs'][i % 7],
-    questionText: `यह एक नमूना प्रश्न ${i + 6} है। सही विकल्प चुनें।`,
-    options: [`विकल्प A`, `विकल्प B`, `विकल्प C`, `विकल्प D`],
-    correctAnswer: `विकल्प A`,
-    explanation: `यह प्रश्न ${i + 6} का विस्तृत विवरण है।`,
-    tags: ['अभ्यास']
+    questionText: `यह एक महत्वपूर्ण सरकारी परीक्षा आधारित अभ्यास प्रश्न संख्या ${i + 20} है। कृपया सही उत्तर का चयन करें।`,
+    options: [`विकल्प क`, `विकल्प ख`, `विकल्प ग`, `विकल्प घ`],
+    correctAnswer: `विकल्प क`,
+    explanation: `यह प्रश्न ${i + 20} की विस्तृत व्याख्या है जो आपको अवधारणा समझने में मदद करेगी।`,
+    tags: ['अभ्यास', 'प्रतियोगी परीक्षा']
   }))
 ];
 
