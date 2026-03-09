@@ -28,13 +28,13 @@ export interface ExamCategory {
 }
 
 export const SUBJECTS: Subject[] = [
-  { id: 'gk', name: 'General Knowledge', icon: 'Globe', description: 'History, Geography, Polity, Science', questionCount: 1200 },
-  { id: 'reasoning', name: 'Reasoning', icon: 'Brain', description: 'Logical, Verbal, Analytical', questionCount: 850 },
-  { id: 'math', name: 'Mathematics', icon: 'Calculator', description: 'Arithmetic, Algebra, Geometry', questionCount: 940 },
-  { id: 'hindi', name: 'Hindi', icon: 'Languages', description: 'Grammar, Literature', questionCount: 600 },
-  { id: 'english', name: 'English', icon: 'BookOpen', description: 'Grammar, Comprehension, Vocab', questionCount: 750 },
-  { id: 'computer', name: 'Computer', icon: 'Monitor', description: 'Basics, OS, Networking', questionCount: 450 },
-  { id: 'current-affairs', name: 'Current Affairs', icon: 'Newspaper', description: 'Daily events, National, International', questionCount: 500 },
+  { id: 'gk', name: 'सामान्य ज्ञान (GK)', icon: 'Globe', description: 'इतिहास, भूगोल, राजनीति, विज्ञान', questionCount: 1200 },
+  { id: 'reasoning', name: 'तर्कशक्ति (Reasoning)', icon: 'Brain', description: 'तार्किक, मौखिक, विश्लेषणात्मक', questionCount: 850 },
+  { id: 'math', name: 'गणित (Math)', icon: 'Calculator', description: 'अंकगणित, बीजगणित, ज्यामिति', questionCount: 940 },
+  { id: 'hindi', name: 'हिंदी (Hindi)', icon: 'Languages', description: 'व्याकरण, साहित्य', questionCount: 600 },
+  { id: 'english', name: 'अंग्रेजी (English)', icon: 'BookOpen', description: 'Grammar, Comprehension, Vocab', questionCount: 750 },
+  { id: 'computer', name: 'कंप्यूटर (Computer)', icon: 'Monitor', description: 'बुनियादी बातें, OS, नेटवर्किंग', questionCount: 450 },
+  { id: 'current-affairs', name: 'करेंट अफेयर्स', icon: 'Newspaper', description: 'दैनिक घटनाएं, राष्ट्रीय, अंतर्राष्ट्रीय', questionCount: 500 },
 ];
 
 export const EXAM_CATEGORIES: ExamCategory[] = [
@@ -48,47 +48,47 @@ export const MOCK_QUESTIONS: Question[] = [
   {
     id: 'q1',
     subjectId: 'gk',
-    questionText: 'Who was the first woman Prime Minister of India?',
-    options: ['Pratibha Patil', 'Indira Gandhi', 'Sushma Swaraj', 'Sarojini Naidu'],
-    correctAnswer: 'Indira Gandhi',
-    explanation: 'Indira Gandhi served as the first and only female Prime Minister of India from 1966 to 1977 and again from 1980 until her assassination in 1984.',
-    tags: ['History', 'Indian Polity']
+    questionText: 'भारत की पहली महिला प्रधानमंत्री कौन थीं?',
+    options: ['प्रतिभा पाटिल', 'इन्दिरा गांधी', 'सुषमा स्वराज', 'सरोजिनी नायडू'],
+    correctAnswer: 'इन्दिरा गांधी',
+    explanation: 'इन्दिरा गांधी ने 1966 से 1977 तक और फिर 1980 से 1984 तक भारत की पहली और एकमात्र महिला प्रधानमंत्री के रूप में कार्य किया।',
+    tags: ['इतिहास', 'भारतीय राजनीति']
   },
   {
     id: 'q2',
     subjectId: 'math',
-    questionText: 'If 2x + 5 = 15, what is the value of x?',
+    questionText: 'यदि 2x + 5 = 15 है, तो x का मान क्या है?',
     options: ['5', '10', '7.5', '2'],
     correctAnswer: '5',
-    explanation: 'Subtract 5 from both sides: 2x = 10. Divide by 2: x = 5.',
-    tags: ['Algebra']
+    explanation: 'दोनों तरफ से 5 घटाएं: 2x = 10. 2 से विभाजित करें: x = 5.',
+    tags: ['बीजगणित']
   },
   {
     id: 'q3',
     subjectId: 'reasoning',
-    questionText: 'If A=1, B=2, C=3, then CAT = ?',
+    questionText: 'यदि A=1, B=2, C=3, तो CAT = ?',
     options: ['24', '20', '32', '18'],
     correctAnswer: '24',
     explanation: 'C=3, A=1, T=20. 3+1+20 = 24.',
-    tags: ['Coding-Decoding']
+    tags: ['कोडिंग-डिकोडिंग']
   },
   {
     id: 'q4',
     subjectId: 'gk',
-    questionText: 'Which planet is known as the Red Planet?',
-    options: ['Venus', 'Jupiter', 'Mars', 'Saturn'],
-    correctAnswer: 'Mars',
-    explanation: 'Mars is known as the Red Planet due to the iron oxide (rust) on its surface.',
-    tags: ['Science', 'Geography']
+    questionText: 'किस ग्रह को लाल ग्रह के रूप के जाना जाता है?',
+    options: ['शुक्र', 'बृहस्पति', 'मंगल', 'शनि'],
+    correctAnswer: 'मंगल',
+    explanation: 'मंगल को इसकी सतह पर मौजूद आयरन ऑक्साइड (जंग) के कारण लाल ग्रह के रूप में जाना जाता है।',
+    tags: ['विज्ञान', 'भूगोल']
   },
   {
     id: 'q5',
     subjectId: 'computer',
-    questionText: 'Which of the following is an input device?',
-    options: ['Monitor', 'Printer', 'Keyboard', 'Speaker'],
-    correctAnswer: 'Keyboard',
-    explanation: 'A keyboard is used to input data into a computer, while the others are output devices.',
-    tags: ['Basics']
+    questionText: 'निम्नलिखित में से कौन सा एक इनपुट डिवाइस है?',
+    options: ['मॉनिटर', 'प्रिंटर', 'कीबोर्ड', 'स्पीकर'],
+    correctAnswer: 'कीबोर्ड',
+    explanation: 'कीबोर्ड का उपयोग कंप्यूटर में डेटा इनपुट करने के लिए किया जाता है, जबकि अन्य आउटपुट डिवाइस हैं।',
+    tags: ['बेसिक']
   }
 ];
 
@@ -100,9 +100,9 @@ export interface LeaderboardEntry {
 }
 
 export const LEADERBOARD: LeaderboardEntry[] = [
-  { rank: 1, name: 'Rahul Sharma', score: 2450, testsTaken: 45 },
-  { rank: 2, name: 'Priya Singh', score: 2320, testsTaken: 42 },
-  { rank: 3, name: 'Ankit Verma', score: 2210, testsTaken: 38 },
-  { rank: 4, name: 'Sneha Gupta', score: 2150, testsTaken: 40 },
-  { rank: 5, name: 'Vikram Aditya', score: 2080, testsTaken: 35 },
+  { rank: 1, name: 'राहुल शर्मा', score: 2450, testsTaken: 45 },
+  { rank: 2, name: 'प्रिया सिंह', score: 2320, testsTaken: 42 },
+  { rank: 3, name: 'अंकित वर्मा', score: 2210, testsTaken: 38 },
+  { rank: 4, name: 'स्नेहा गुप्ता', score: 2150, testsTaken: 40 },
+  { rank: 5, name: 'विक्रम आदित्य', score: 2080, testsTaken: 35 },
 ];

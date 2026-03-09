@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, use, useCallback } from 'react';
@@ -46,8 +45,11 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         }
       } catch (error) {
         console.error("AI Generation failed, falling back to static questions:", error);
+        // Fallback with randomization for variety
         const filtered = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-        setQuestions(filtered.length > 0 ? filtered : MOCK_QUESTIONS);
+        const source = filtered.length > 0 ? filtered : MOCK_QUESTIONS;
+        const shuffled = [...source].sort(() => Math.random() - 0.5).slice(0, 10);
+        setQuestions(shuffled);
       } finally {
         setIsLoading(false);
       }
@@ -61,7 +63,6 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
       return acc + (answers[q.id] === q.correctAnswer ? 1 : 0);
     }, 0);
     
-    // Pass the actual questions used so the results page can show them (crucial for AI generated questions)
     const questionsData = encodeURIComponent(JSON.stringify(questions));
     const answersData = encodeURIComponent(JSON.stringify(answers));
     
@@ -114,9 +115,9 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           <Sparkles className="w-6 h-6 text-accent absolute top-0 right-0 animate-bounce" />
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-slate-800">Setting up your Mock Test</h2>
+          <h2 className="text-2xl font-bold text-slate-800">मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            Our AI is generating a unique set of {subject?.name} questions in Hindi just for you...
+            हमारा AI आपके लिए {subject?.name || 'परीक्षा'} के विशेष प्रश्न हिंदी में तैयार कर रहा है...
           </p>
         </div>
       </div>
@@ -135,11 +136,11 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           </Button>
           <div>
             <h1 className="font-bold text-sm md:text-base truncate max-w-[150px] md:max-w-none">
-              {subject?.name || 'Mock Test'}
+              {subject?.name || 'मॉक टेस्ट'}
             </h1>
             <div className="flex items-center gap-1.5 text-[10px] md:text-xs text-muted-foreground">
               <Sparkles className="w-3 h-3 text-accent" />
-              AI Generated Session
+              AI जनरेटेड सेशन
             </div>
           </div>
         </div>
@@ -188,7 +189,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             <CardContent className="p-6 md:p-10 space-y-8">
               <div className="flex justify-between items-start gap-4">
                 <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10">
-                  Question {currentIdx + 1} of {questions.length}
+                  प्रश्न {currentIdx + 1} ({questions.length} में से)
                 </Badge>
                 <div className="flex gap-2">
                   <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500 transition-colors">
@@ -248,7 +249,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
               disabled={currentIdx === 0}
               className="flex-1 md:flex-none md:min-w-[140px] rounded-xl"
             >
-              <ChevronLeft className="w-4 h-4 mr-2" /> Previous
+              <ChevronLeft className="w-4 h-4 mr-2" /> पिछला
             </Button>
             
             <div className="hidden md:flex gap-2">
@@ -258,7 +259,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
                   delete newAns[currentQuestion.id];
                   return newAns;
                 });
-              }}>Clear Response</Button>
+              }}>साफ करें</Button>
             </div>
 
             {currentIdx === questions.length - 1 ? (
@@ -267,7 +268,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
                 onClick={handleFinish}
                 className="flex-1 md:flex-none md:min-w-[140px] bg-primary rounded-xl shadow-lg hover:shadow-primary/20"
               >
-                Finish Test <CheckCircle2 className="w-4 h-4 ml-2" />
+                परीक्षा समाप्त करें <CheckCircle2 className="w-4 h-4 ml-2" />
               </Button>
             ) : (
               <Button 
@@ -275,7 +276,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
                 onClick={handleNext}
                 className="flex-1 md:flex-none md:min-w-[140px] rounded-xl shadow-md"
               >
-                Next <ChevronRight className="w-4 h-4 ml-2" />
+                अगला <ChevronRight className="w-4 h-4 ml-2" />
               </Button>
             )}
           </div>
@@ -284,7 +285,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
 
       <footer className="md:hidden bg-white border-t p-2 flex justify-around sticky bottom-0 z-30 shadow-md">
         <Button variant="ghost" size="sm" className="text-xs flex flex-col h-auto gap-1">
-          <Flag className="w-4 h-4" /> Review
+          <Flag className="w-4 h-4" /> रिव्यू
         </Button>
         <Button 
           variant="ghost" 
@@ -292,7 +293,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           className="text-xs flex flex-col h-auto gap-1 text-primary" 
           onClick={handleFinish}
         >
-          <CheckCircle2 className="w-4 h-4" /> Submit
+          <CheckCircle2 className="w-4 h-4" /> सबमिट
         </Button>
       </footer>
     </div>

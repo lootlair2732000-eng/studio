@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for generating multiple-choice questions for competitive exams.
+ * @fileOverview A Genkit flow for generating unique multiple-choice questions for competitive exams.
  *
  * - generateQuestions - Function to trigger the AI question generation.
  * - GenerateQuestionsInput - Input schema for generation parameters.
@@ -24,6 +24,7 @@ const GenerateQuestionsInputSchema = z.object({
   subjectId: z.string().describe('The internal ID of the subject.'),
   count: z.number().min(1).max(20).default(10).describe('Number of questions to generate.'),
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium').describe('The difficulty level of the questions.'),
+  seed: z.string().optional().describe('A random string to ensure variation in generation.'),
 });
 
 export type GenerateQuestionsInput = z.infer<typeof GenerateQuestionsInputSchema>;
@@ -35,7 +36,12 @@ const GenerateQuestionsOutputSchema = z.object({
 export type GenerateQuestionsOutput = z.infer<typeof GenerateQuestionsOutputSchema>;
 
 export async function generateQuestions(input: GenerateQuestionsInput): Promise<GenerateQuestionsOutput> {
-  return generateQuestionsFlow(input);
+  // Add a timestamp to the seed to ensure different results every time even if input is same
+  const enhancedInput = {
+    ...input,
+    seed: input.seed || `${Date.now()}-${Math.random().toString(36).substring(7)}`
+  };
+  return generateQuestionsFlow(enhancedInput);
 }
 
 const generateQuestionsPrompt = ai.definePrompt({
@@ -43,8 +49,9 @@ const generateQuestionsPrompt = ai.definePrompt({
   input: { schema: GenerateQuestionsInputSchema },
   output: { schema: GenerateQuestionsOutputSchema },
   prompt: `You are an expert exam paper setter for Indian Government exams like SSC, Railway, and UP Police.
-    Your task is to generate {{{count}}} multiple-choice questions in Hindi for the subject: {{{subject}}}.
+    Your task is to generate {{{count}}} unique multiple-choice questions in Hindi for the subject: {{{subject}}}.
     Difficulty level: {{{difficulty}}}.
+    Generation Context (for variety): {{{seed}}}.
 
     ### Instructions:
     1. Language: All text (questions, options, explanations) MUST be in Hindi.
@@ -53,6 +60,7 @@ const generateQuestionsPrompt = ai.definePrompt({
     4. Accuracy: Ensure the correct answer is indeed correct and matches one of the provided options exactly.
     5. Explanations: Provide a clear, concise explanation for each answer in Hindi.
     6. Subject Context: The questions should strictly belong to the {{{subject}}} domain.
+    7. Uniqueness: Ensure the questions are varied and not repetitive.
 
     Return the result as a JSON object matching the requested schema.`,
 });
@@ -68,10 +76,10 @@ const generateQuestionsFlow = ai.defineFlow(
     if (!output) {
       throw new Error('AI failed to generate questions.');
     }
-    // Ensure IDs are present
+    // Ensure IDs are unique for this specific session
     const questionsWithIds = output.questions.map((q, idx) => ({
       ...q,
-      id: `ai-${input.subjectId}-${Date.now()}-${idx}`,
+      id: `ai-${input.subjectId}-${Date.now()}-${idx}-${Math.random().toString(36).substring(7)}`,
       subjectId: input.subjectId
     }));
     return { questions: questionsWithIds };
