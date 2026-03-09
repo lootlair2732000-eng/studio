@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-exam",
+      "description": "Students preparing for exams",
+      "imageUrl": "https://picsum.photos/seed/exam1/1200/600",
+      "imageHint": "students exam"
+    },
+    {
+      "id": "subject-gk",
+      "description": "General Knowledge icon",
+      "imageUrl": "https://picsum.photos/seed/gk/400/300",
+      "imageHint": "world map"
+    },
+    {
+      "id": "subject-math",
+      "description": "Mathematics icon",
+      "imageUrl": "https://picsum.photos/seed/math/400/300",
+      "imageHint": "math formula"
+    },
+    {
+      "id": "subject-reasoning",
+      "description": "Reasoning icon",
+      "imageUrl": "https://picsum.photos/seed/reasoning/400/300",
+      "imageHint": "human brain"
+    }
+  ]
 }

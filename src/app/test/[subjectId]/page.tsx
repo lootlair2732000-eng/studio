@@ -1,14 +1,14 @@
+
 "use client"
 
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect, use, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   ChevronLeft, ChevronRight, Clock, 
-  Flag, AlertCircle, CheckCircle2,
+  Flag, CheckCircle2,
   Sparkles, Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { SUBJECTS, MOCK_QUESTIONS, Question } from '@/lib/mock-data';
@@ -25,13 +25,13 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [timeLeft, setTimeLeft] = useState(20 * 60); // 20 minutes
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    setIsMounted(true);
     async function initTest() {
       setIsLoading(true);
       try {
-        // Try generating AI questions
         const result = await generateQuestions({
           subject: subject?.name || 'General Knowledge',
           subjectId: subjectId,
@@ -45,8 +45,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           throw new Error('No AI questions returned');
         }
       } catch (error) {
-        console.error("AI Generation failed or not configured, falling back to static questions:", error);
-        // Fallback to static mock questions
+        console.error("AI Generation failed, falling back to static questions:", error);
         const filtered = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
         setQuestions(filtered.length > 0 ? filtered : MOCK_QUESTIONS);
       } finally {
@@ -57,8 +56,20 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
     initTest();
   }, [subjectId, subject?.name]);
 
+  const handleFinish = useCallback(() => {
+    const score = questions.reduce((acc, q) => {
+      return acc + (answers[q.id] === q.correctAnswer ? 1 : 0);
+    }, 0);
+    
+    // Pass the actual questions used so the results page can show them (crucial for AI generated questions)
+    const questionsData = encodeURIComponent(JSON.stringify(questions));
+    const answersData = encodeURIComponent(JSON.stringify(answers));
+    
+    router.push(`/test/${subjectId}/results?score=${score}&total=${questions.length}&answers=${answersData}&questions=${questionsData}`);
+  }, [questions, answers, router, subjectId]);
+
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !isMounted) return;
     if (timeLeft <= 0) {
       handleFinish();
       return;
@@ -67,7 +78,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
       setTimeLeft(prev => prev - 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft, isLoading]);
+  }, [timeLeft, isLoading, isMounted, handleFinish]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -76,7 +87,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   };
 
   const handleOptionSelect = (option: string) => {
-    if (isSubmitted || questions.length === 0) return;
+    if (questions.length === 0) return;
     setAnswers(prev => ({
       ...prev,
       [questions[currentIdx].id]: option
@@ -95,15 +106,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
     }
   };
 
-  const handleFinish = () => {
-    const score = questions.reduce((acc, q) => {
-      return acc + (answers[q.id] === q.correctAnswer ? 1 : 0);
-    }, 0);
-    
-    router.push(`/test/${subjectId}/results?score=${score}&total=${questions.length}&answers=${encodeURIComponent(JSON.stringify(answers))}`);
-  };
-
-  if (isLoading) {
+  if (isLoading || !isMounted) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center space-y-6">
         <div className="relative">
@@ -125,7 +128,6 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Test Header */}
       <header className="bg-white border-b px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
@@ -156,17 +158,15 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         </div>
       </header>
 
-      {/* Progress Bar */}
       <div className="w-full h-1 bg-slate-200">
         <div 
-          className="h-full bg-primary transition-all duration-300 shadow-[0_0_10px_rgba(var(--primary),0.5)]" 
+          className="h-full bg-primary transition-all duration-300" 
           style={{ width: `${progress}%` }}
         />
       </div>
 
       <div className="flex-1 overflow-auto p-4 md:p-8 flex flex-col items-center">
         <div className="max-w-3xl w-full space-y-6">
-          {/* Question Navigator */}
           <div className="flex flex-wrap gap-2 mb-4 bg-white p-3 rounded-xl border shadow-sm">
             {questions.map((_, i) => (
               <button
@@ -240,7 +240,6 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             </CardContent>
           </Card>
 
-          {/* Action Buttons */}
           <div className="flex items-center justify-between gap-4 pt-4">
             <Button 
               variant="outline" 
@@ -253,7 +252,6 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             </Button>
             
             <div className="hidden md:flex gap-2">
-              <Button variant="ghost" className="text-muted-foreground rounded-xl">Mark for Review</Button>
               <Button variant="ghost" className="text-muted-foreground rounded-xl" onClick={() => {
                 setAnswers(prev => {
                   const newAns = {...prev};
@@ -284,8 +282,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         </div>
       </div>
 
-      {/* Mobile Footer */}
-      <footer className="md:hidden bg-white border-t p-2 flex justify-around sticky bottom-0 z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+      <footer className="md:hidden bg-white border-t p-2 flex justify-around sticky bottom-0 z-30 shadow-md">
         <Button variant="ghost" size="sm" className="text-xs flex flex-col h-auto gap-1">
           <Flag className="w-4 h-4" /> Review
         </Button>

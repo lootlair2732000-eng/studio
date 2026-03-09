@@ -1,3 +1,4 @@
+
 "use client"
 
 import { use, useState, useEffect } from 'react';
@@ -5,13 +6,13 @@ import Link from 'next/link';
 import { 
   Trophy, CheckCircle, XCircle, 
   ArrowLeft, RefreshCcw, Sparkles,
-  ChevronDown, ChevronUp, Info
+  Info
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useSearchParams } from 'next/navigation';
-import { SUBJECTS, MOCK_QUESTIONS } from '@/lib/mock-data';
+import { SUBJECTS, Question } from '@/lib/mock-data';
 import { analyzePerformance, AnalyzePerformanceOutput } from '@/ai/flows/ai-performance-analysis-flow';
 import { explainAnswer } from '@/ai/flows/ai-question-explanation';
 import { cn } from '@/lib/utils';
@@ -21,21 +22,43 @@ export default function ResultsPage({ params }: { params: Promise<{ subjectId: s
   const searchParams = useSearchParams();
   const score = parseInt(searchParams.get('score') || '0');
   const total = parseInt(searchParams.get('total') || '1');
-  const answersJson = searchParams.get('answers') || '{}';
-  const studentAnswers = JSON.parse(decodeURIComponent(answersJson));
   
-  const percentage = Math.round((score / total) * 100);
-  const subject = SUBJECTS.find(s => s.id === subjectId);
-
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [studentAnswers, setStudentAnswers] = useState<Record<string, string>>({});
   const [aiAnalysis, setAiAnalysis] = useState<AnalyzePerformanceOutput | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [explanations, setExplanations] = useState<Record<string, string>>({});
   const [loadingExpl, setLoadingExpl] = useState<Record<string, boolean>>({});
 
+  useEffect(() => {
+    const questionsJson = searchParams.get('questions');
+    const answersJson = searchParams.get('answers');
+    
+    if (questionsJson) {
+      try {
+        setQuestions(JSON.parse(decodeURIComponent(questionsJson)));
+      } catch (e) {
+        console.error("Failed to parse questions", e);
+      }
+    }
+    
+    if (answersJson) {
+      try {
+        setStudentAnswers(JSON.parse(decodeURIComponent(answersJson)));
+      } catch (e) {
+        console.error("Failed to parse answers", e);
+      }
+    }
+  }, [searchParams]);
+
+  const percentage = Math.round((score / total) * 100);
+  const subject = SUBJECTS.find(s => s.id === subjectId);
+
   const handleGetAiAnalysis = async () => {
+    if (questions.length === 0) return;
     setIsAnalyzing(true);
     try {
-      const questionsData = MOCK_QUESTIONS.map(q => ({
+      const questionsData = questions.map(q => ({
         questionText: q.questionText,
         options: q.options,
         correctAnswer: q.correctAnswer,
@@ -58,7 +81,7 @@ export default function ResultsPage({ params }: { params: Promise<{ subjectId: s
   };
 
   const fetchExplanation = async (questionId: string) => {
-    const q = MOCK_QUESTIONS.find(mq => mq.id === questionId);
+    const q = questions.find(mq => mq.id === questionId);
     if (!q) return;
 
     setLoadingExpl(prev => ({ ...prev, [questionId]: true }));
@@ -86,7 +109,6 @@ export default function ResultsPage({ params }: { params: Promise<{ subjectId: s
         <h1 className="text-2xl font-bold">Test Results</h1>
       </div>
 
-      {/* Main Scorecard */}
       <Card className="bg-primary text-white overflow-hidden border-none shadow-xl">
         <CardContent className="p-8 flex flex-col items-center text-center space-y-6">
           <div className="bg-white/20 p-4 rounded-full">
@@ -105,14 +127,13 @@ export default function ResultsPage({ params }: { params: Promise<{ subjectId: s
               <p className="text-xs text-primary-foreground/60">Percentage</p>
             </div>
             <div>
-              <p className="text-3xl font-bold">Excellent</p>
+              <p className="text-3xl font-bold">{percentage >= 70 ? 'Excellent' : percentage >= 40 ? 'Good' : 'Needs Work'}</p>
               <p className="text-xs text-primary-foreground/60">Performance</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* AI Performance Analysis Section */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold flex items-center gap-2">
@@ -120,7 +141,7 @@ export default function ResultsPage({ params }: { params: Promise<{ subjectId: s
             AI Performance Analysis
           </h2>
           {!aiAnalysis && (
-            <Button onClick={handleGetAiAnalysis} disabled={isAnalyzing} size="sm">
+            <Button onClick={handleGetAiAnalysis} disabled={isAnalyzing || questions.length === 0} size="sm">
               {isAnalyzing ? "Analyzing..." : "Generate Analysis"}
             </Button>
           )}
@@ -166,16 +187,15 @@ export default function ResultsPage({ params }: { params: Promise<{ subjectId: s
         ) : (
           <div className="p-8 text-center bg-slate-50 rounded-xl border-2 border-dashed">
             <p className="text-muted-foreground mb-4">Unlock personalized insights with AI analysis.</p>
-            <Button variant="outline" onClick={handleGetAiAnalysis}>Get AI Insights</Button>
+            <Button variant="outline" onClick={handleGetAiAnalysis} disabled={questions.length === 0}>Get AI Insights</Button>
           </div>
         )}
       </section>
 
-      {/* Question Review Section */}
       <section className="space-y-4">
         <h2 className="text-xl font-bold">Review Questions</h2>
         <div className="space-y-4">
-          {MOCK_QUESTIONS.map((q, i) => {
+          {questions.map((q, i) => {
             const studentAns = studentAnswers[q.id];
             const isCorrect = studentAns === q.correctAnswer;
             const isSkipped = !studentAns;
@@ -248,7 +268,6 @@ export default function ResultsPage({ params }: { params: Promise<{ subjectId: s
         </div>
       </section>
 
-      {/* Bottom Actions */}
       <div className="flex gap-4 pt-8 pb-12">
         <Button variant="outline" className="flex-1" asChild>
           <Link href={`/test/${subjectId}`}><RefreshCcw className="w-4 h-4 mr-2" /> Retake Test</Link>
