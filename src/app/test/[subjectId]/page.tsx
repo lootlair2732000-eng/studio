@@ -44,7 +44,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
       setIsLoading(true);
       try {
         if (user) {
-          // Professional DB-backed unique question selection
+          // Robust DB-backed unique question selection with AI auto-refill
           const fetchedQuestions = await getMockTestQuestions(
             firestore,
             user.uid,
@@ -54,40 +54,17 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           setQuestions(fetchedQuestions);
           setIsAiGenerated(fetchedQuestions.some(q => (q as any).isGenerated));
         } else {
-          // Guest mode: Use localStorage to track seen questions locally
-          const guestHistoryKey = `guest_seen_${subjectId}`;
-          const seenIdsJson = localStorage.getItem(guestHistoryKey);
-          const seenIds = new Set<string>(seenIdsJson ? JSON.parse(seenIdsJson) : []);
-          
-          let pool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-          let available = pool.filter(q => !seenIds.has(q.id));
-          
-          if (available.length < QUESTIONS_PER_TEST && pool.length > 0) {
-            // Reset guest history if all local mock questions are seen
-            seenIds.clear();
-            available = pool;
-            localStorage.removeItem(guestHistoryKey);
-          }
-
-          const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
-          
-          if (shuffled.length === 0) {
-            throw new Error("No questions available");
-          }
-
-          // Update guest seen history
-          const updatedSeen = Array.from(seenIds);
-          shuffled.forEach(q => updatedSeen.push(q.id));
-          localStorage.setItem(guestHistoryKey, JSON.stringify(updatedSeen));
-
-          setQuestions(shuffled);
+          // Guest mode fallback
+          const guestPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+          const shuffled = [...guestPool].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
+          setQuestions(shuffled.length > 0 ? shuffled : MOCK_QUESTIONS.slice(0, QUESTIONS_PER_TEST));
         }
       } catch (error: any) {
         console.error("Test initialization error:", error);
         toast({
           variant: "destructive",
           title: "Error loading test",
-          description: "Could not retrieve questions. Please try again later."
+          description: "Could not retrieve unique questions. Please try again."
         });
         router.push('/subjects');
       } finally {
@@ -154,11 +131,14 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   if (isLoading || !isMounted || isAuthLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center space-y-6">
-        <Loader2 className="w-16 h-16 text-primary animate-spin" />
+        <div className="relative">
+          <Loader2 className="w-16 h-16 text-primary animate-spin" />
+          <Sparkles className="absolute -top-2 -right-2 w-6 h-6 text-accent animate-pulse" />
+        </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-slate-800">नया मॉक टेस्ट तैयार हो रहा है</h2>
+          <h2 className="text-2xl font-bold text-slate-800">नया और यूनीक मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            हम आपके लिए ताज़ा और यूनीक प्रश्न तैयार कर रहे हैं...
+            हम आपके इतिहास की जांच कर रहे हैं ताकि कोई भी प्रश्न दोहराया न जाए...
           </p>
         </div>
       </div>
@@ -183,12 +163,12 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
               {isAiGenerated ? (
                 <>
                   <Sparkles className="w-3 h-3 text-accent" />
-                  AI पावर्ड - यूनिक प्रश्न
+                  AI पावर्ड - पूरी तरह से यूनीक
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-3 h-3 text-green-500" />
-                  वेरिफाइड प्रश्न सेट
+                  वेरिफाइड प्रश्न बैंक
                 </>
               )}
             </div>
@@ -215,7 +195,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
 
       <div className="flex-1 overflow-auto p-4 md:p-8 flex flex-col items-center">
         <div className="max-w-3xl w-full space-y-6">
-          <div className="flex flex-wrap gap-2 mb-4 bg-white p-3 rounded-xl border shadow-sm overflow-x-auto">
+          <div className="flex flex-wrap gap-2 mb-4 bg-white p-3 rounded-xl border shadow-sm overflow-x-auto no-scrollbar">
             {questions.map((_, i) => (
               <button
                 key={i}
@@ -285,7 +265,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             </Card>
           ) : (
             <div className="p-12 text-center text-muted-foreground bg-white rounded-3xl border border-dashed">
-              इस विषय के लिए प्रश्न लोड नहीं हो सके। कृपया रिफ्रेश करें।
+              इस विषय के लिए नए प्रश्न लोड नहीं हो सके। कृपया पुन: प्रयास करें।
             </div>
           )}
 

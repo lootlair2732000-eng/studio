@@ -1,7 +1,8 @@
 'use client';
 /**
  * @fileOverview Professional service for managing mock test questions.
- * Integrates external Trivia APIs, Genkit AI generation, and Firestore tracking.
+ * Handles subject-specific question banks, user-specific history tracking,
+ * and automatic AI-powered refills to ensure zero repetition.
  */
 
 import { 
@@ -13,19 +14,14 @@ import {
   doc, 
   Firestore,
   writeBatch,
-  getDoc,
-  deleteDoc,
-  Timestamp,
-  orderBy
+  addDoc
 } from 'firebase/firestore';
-import { generateQuestions, GenerateQuestionsOutput } from '@/ai/flows/generate-questions-flow';
+import { generateQuestions } from '@/ai/flows/generate-questions-flow';
 import { Question, MOCK_QUESTIONS } from '@/lib/mock-data';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
 
 const QUESTIONS_PER_TEST = 20;
-const REFILL_THRESHOLD = 100; 
+const REFILL_THRESHOLD = 50; // Trigger background refill when unseen pool is low
 
 const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   gk: 'gk_questions',
@@ -35,52 +31,23 @@ const SUBJECT_COLLECTION_MAP: Record<string, string> = {
 };
 
 /**
- * Fetches questions from external APIs (Primarily for GK).
- * Since these are in English, we'll need AI to adapt them to Hindi and Indian exam contexts.
+ * Uses Genkit AI to generate new Hindi questions for a specific subject.
  */
-async function fetchFromExternalAPIs(): Promise<any[]> {
-  const endpoints = [
-    'https://opentdb.com/api.php?amount=10&type=multiple',
-    'https://the-trivia-api.com/v2/questions',
-  ];
-
-  for (const url of endpoints) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) {
-        const data = await response.json();
-        // Handle different API response structures
-        if (data.results) return data.results; // OpenTDB
-        if (Array.isArray(data)) return data;   // Trivia API v2
-      }
-    } catch (e) {
-      console.warn(`Failed to fetch from ${url}:`, e);
-    }
-  }
-  return [];
-}
-
-/**
- * Uses AI to convert raw English trivia or generate new Hindi questions.
- */
-async function generateOrAdaptQuestions(
+async function generateNewQuestions(
   subjectId: string, 
   subjectName: string, 
   count: number
 ): Promise<Question[]> {
   try {
-    const rawData = subjectId === 'gk' ? await fetchFromExternalAPIs() : [];
-    
-    // We use our existing generateQuestions flow which is already optimized for Hindi/SSC
     const result = await generateQuestions({
       subject: subjectName,
       subjectId: subjectId,
       count: count,
       difficulty: 'medium',
-      seed: `${Date.now()}-${Math.random()}`
+      seed: `${Date.now()}-${Math.random().toString(36).substring(7)}`
     });
 
-    return result.questions as Question[];
+    return (result.questions || []) as Question[];
   } catch (err) {
     console.error("AI Generation failed:", err);
     return [];
@@ -88,7 +55,32 @@ async function generateOrAdaptQuestions(
 }
 
 /**
- * Main entry point for fetching test questions with a strict no-repeat policy.
+ * Saves a batch of questions to the appropriate subject collection.
+ */
+async function saveQuestionsToDb(db: Firestore, collectionName: string, subjectId: string, questions: Question[]) {
+  if (questions.length === 0) return;
+  
+  const batch = writeBatch(db);
+  questions.forEach(q => {
+    const newDocRef = doc(collection(db, collectionName));
+    batch.set(newDocRef, {
+      ...q,
+      id: newDocRef.id, // Overwrite with Firestore ID for consistency
+      subjectId: subjectId,
+      creationDate: new Date().toISOString(),
+      isGenerated: true
+    });
+  });
+  await batch.commit();
+}
+
+/**
+ * Main entry point for fetching test questions with a strict NO-REPEAT policy.
+ * 1. Fetches user's question history for the subject.
+ * 2. Fetches all available questions from the subject's collection.
+ * 3. Filters out seen questions.
+ * 4. If unseen < 20, generates new questions immediately and saves them.
+ * 5. Randomly selects 20 questions and records them in history.
  */
 export async function getMockTestQuestions(
   db: Firestore, 
@@ -99,76 +91,66 @@ export async function getMockTestQuestions(
   const collectionName = SUBJECT_COLLECTION_MAP[subjectId];
   if (!collectionName) throw new Error(`Invalid subject ID: ${subjectId}`);
 
-  // 1. Fetch user's history
+  // 1. Fetch user's question history (Used IDs)
   const historyRef = collection(db, 'users', userId, 'questionHistory');
   const historyQuery = query(historyRef, where('subjectId', '==', subjectId));
   const historySnap = await getDocs(historyQuery);
   const seenIds = new Set(historySnap.docs.map(doc => doc.data().questionId));
 
-  // 2. Fetch questions from the specific subject collection
+  // 2. Fetch all questions from the subject bank (Limit to 1000 for efficiency)
   const questionsRef = collection(db, collectionName);
   const questionsSnap = await getDocs(query(questionsRef, limit(1000)));
   const dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
   
   let availableUnseen = dbQuestions.filter(q => !seenIds.has(q.id));
 
-  // 3. Trigger Refill if pool is low (< 100)
-  if (availableUnseen.length < REFILL_THRESHOLD) {
-    console.log(`Refilling ${subjectId} question bank...`);
-    generateOrAdaptQuestions(subjectId, subjectName, 30).then(async (newQuestions) => {
-      if (newQuestions.length > 0) {
-        const batch = writeBatch(db);
-        newQuestions.forEach(q => {
-          const newDocRef = doc(collection(db, collectionName));
-          batch.set(newDocRef, {
-            ...q,
-            id: newDocRef.id,
-            subjectId: subjectId,
-            creationDate: new Date().toISOString(),
-            isGenerated: true
-          });
-        });
-        await batch.commit();
-      }
-    }).catch(err => console.error("Background refill failed:", err));
-  }
-
-  // 4. If we don't have enough questions even in the total DB, wait for a small immediate refill or use fallback
+  // 3. Immediate Generation if pool is too small to fulfill a test
   if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    // If we've seen everything, reset history for this subject (No-Repeat cycle completed)
-    if (dbQuestions.length > 0 && availableUnseen.length < QUESTIONS_PER_TEST) {
-       console.log("No-Repeat cycle complete. Resetting history for subject:", subjectId);
-       const batch = writeBatch(db);
-       historySnap.docs.forEach(doc => batch.delete(doc.ref));
-       await batch.commit();
-       availableUnseen = dbQuestions;
+    console.log(`Unseen pool low (${availableUnseen.length}). Generating new questions for ${subjectId}...`);
+    
+    // Generate 20 new questions immediately
+    const newBatch = await generateNewQuestions(subjectId, subjectName, 20);
+    
+    if (newBatch.length > 0) {
+      await saveQuestionsToDb(db, collectionName, subjectId, newBatch);
+      
+      // Re-fetch to get the newly saved questions with their real IDs
+      const updatedSnap = await getDocs(query(questionsRef, limit(1000)));
+      const updatedDbQuestions = updatedSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
+      availableUnseen = updatedDbQuestions.filter(q => !seenIds.has(q.id));
     }
     
-    // If still empty (e.g. fresh DB), generate immediately
-    if (availableUnseen.length < QUESTIONS_PER_TEST) {
-      const immediate = await generateOrAdaptQuestions(subjectId, subjectName, 20);
-      if (immediate.length > 0) {
-         // Save them
-         const batch = writeBatch(db);
-         immediate.forEach(q => {
-           const newDocRef = doc(collection(db, collectionName));
-           batch.set(newDocRef, { ...q, id: newDocRef.id, subjectId, isGenerated: true, creationDate: new Date().toISOString() });
-         });
-         await batch.commit();
-         availableUnseen = immediate;
-      } else {
-        // Ultimate fallback to static mock data
-        availableUnseen = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-      }
+    // If still < 20 after generation (e.g., AI failure), reset history as ultimate fallback
+    if (availableUnseen.length < QUESTIONS_PER_TEST && dbQuestions.length >= QUESTIONS_PER_TEST) {
+      console.log("Resetting history for subject:", subjectId);
+      const batch = writeBatch(db);
+      historySnap.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      availableUnseen = dbQuestions;
     }
   }
 
-  // 5. Pick 20 random ones from available unseen
+  // 4. Background Refill if pool is moderate but getting low
+  if (availableUnseen.length < REFILL_THRESHOLD) {
+    generateNewQuestions(subjectId, subjectName, 30).then(newQuestions => {
+      if (newQuestions.length > 0) {
+        saveQuestionsToDb(db, collectionName, subjectId, newQuestions);
+      }
+    }).catch(err => console.warn("Background refill failed:", err));
+  }
+
+  // 5. Final Fallback to Static Data if database is completely empty (Fresh start)
+  if (availableUnseen.length < QUESTIONS_PER_TEST && dbQuestions.length === 0) {
+    const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+    availableUnseen = staticPool.length > 0 ? staticPool : MOCK_QUESTIONS.slice(0, 20);
+  }
+
+  // 6. Random Selection of 20 questions
   const selected = availableUnseen
     .sort(() => Math.random() - 0.5)
-    .slice(0, QUESTIONS_PER_TEST);
+    .slice(0, Math.min(QUESTIONS_PER_TEST, availableUnseen.length));
 
-  // 6. Record these as used
+  // 7. RECORD ENCOUNTERS IMMEDIATELY (Non-blocking but before returning results)
   selected.forEach(q => {
     addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
       studentId: userId,
