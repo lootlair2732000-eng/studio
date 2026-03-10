@@ -27,7 +27,7 @@ const AiQuestionExplanationOutputSchema = z.object({
   explanation: z
     .string()
     .describe(
-      'A clear and concise AI-generated explanation for the correct answer.'
+      'A clear and concise AI-generated explanation for the correct answer in Hindi.'
     ),
 });
 export type AiQuestionExplanationOutput = z.infer<
@@ -44,19 +44,26 @@ const prompt = ai.definePrompt({
   name: 'aiQuestionExplanationPrompt',
   input: {schema: AiQuestionExplanationInputSchema},
   output: {schema: AiQuestionExplanationOutputSchema},
-  prompt: `You are an expert tutor for students preparing for government jobs in India. Your goal is to provide clear and concise explanations for multiple-choice questions.
+  prompt: `You are an expert tutor for Indian competitive exams (SSC, Railway, UP Police). 
+Your goal is to provide deep, logical, and easy-to-understand explanations for multiple-choice questions.
 
-Here is a question:
+### Question Context:
 Question: {{{question}}}
 Options: {{{options}}}
 Correct Answer: {{{correctAnswer}}}
 
 {{#if studentAnswer}}
-Student's Answer: {{{studentAnswer}}}
+Student's Selected Answer: {{{studentAnswer}}}
 
-Based on the above, provide a detailed explanation for why the 'Correct Answer' is correct. If the 'Student\'s Answer' was provided and is different from the 'Correct Answer', also explain why the 'Student\'s Answer' is incorrect. Your explanation should help the student understand the reasoning behind the correct answer and learn from their mistakes.
+### Instructions:
+1. Provide the entire explanation in Hindi (हिंदी).
+2. Explain exactly why the 'Correct Answer' is right.
+3. If the 'Student's Answer' is different from the 'Correct Answer', explain the specific mistake in the student's logic or fact.
+4. Keep the tone encouraging and academic.
 {{else}}
-Provide a detailed explanation for why the 'Correct Answer' is correct. Your explanation should help the student understand the reasoning behind the correct answer.
+### Instructions:
+1. Provide the entire explanation in Hindi (हिंदी).
+2. Explain the logical reasoning or factual basis behind the 'Correct Answer'.
 {{/if}}`,
 });
 
@@ -68,6 +75,7 @@ const aiQuestionExplanationFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    if (!output) throw new Error("AI could not generate an explanation.");
+    return output;
   }
 );

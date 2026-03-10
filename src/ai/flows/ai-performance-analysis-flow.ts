@@ -36,16 +36,16 @@ export type AnalyzePerformanceInput = z.infer<typeof AnalyzePerformanceInputSche
 const AnalyzePerformanceOutputSchema = z.object({
   overallFeedback: z
     .string()
-    .describe('A general summary of the student\'s performance in the test.'),
+    .describe('A general summary of the student\'s performance in Hindi.'),
   weakAreas: z
     .array(z.string())
     .describe(
-      'An array of specific weak subject areas or topics identified from the test results.'
+      'An array of specific weak topics identified in Hindi.'
     ),
   suggestions: z
     .array(z.string())
     .describe(
-      'An array of actionable suggestions or related concepts the student should focus on to improve.'
+      'Actionable suggestions in Hindi to improve.'
     ),
 });
 export type AnalyzePerformanceOutput = z.infer<typeof AnalyzePerformanceOutputSchema>;
@@ -60,29 +60,23 @@ const analyzePerformancePrompt = ai.definePrompt({
   name: 'analyzePerformancePrompt',
   input: {schema: AnalyzePerformanceInputSchema},
   output: {schema: AnalyzePerformanceOutputSchema},
-  prompt: `You are an expert AI performance analyst for students preparing for government jobs in India.
-Your task is to analyze a student's mock test results, identify their weak areas, and provide constructive suggestions for improvement.
+  prompt: `You are an expert AI performance analyst for Indian Government exams.
+Analyze the student's results and provide feedback STRICTLY in Hindi (हिंदी).
 
 ### Student Performance Data
 Subject: {{{subject}}}
 Score: {{{score}}} / {{{totalQuestions}}}
 
-### Questions and Answers:
+### Questions Analyzed:
 {{#each questions}}
-  Question: {{{questionText}}}
-  Options: {{#each options}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}
-  Correct Answer: {{{correctAnswer}}}
-  Student Answer: {{{studentAnswer}}}
-  Result: {{#if isCorrect}}Correct{{else}}Incorrect{{/if}}
-
+  - Question: {{{questionText}}}
+    Status: {{#if isCorrect}}Correct{{else}}Incorrect{{/if}}
 {{/each}}
 
 ### Instructions:
-1.  **Overall Feedback:** Provide a concise overall summary of the student's performance.
-2.  **Weak Areas:** Based on the incorrect answers, identify specific subject areas, topics, or concepts where the student performed poorly. Be as precise as possible.
-3.  **Suggestions for Improvement:** Offer high-level, actionable advice or recommend specific topics/concepts the student should review to strengthen their weak areas.
-
-Your output MUST be a JSON object matching the following schema:`,
+1. All fields (overallFeedback, weakAreas, suggestions) MUST be in Hindi.
+2. Be specific about weak areas based on the questions they got wrong.
+3. Suggest clear topics for revision.`,
 });
 
 const analyzePerformanceFlow = ai.defineFlow(
