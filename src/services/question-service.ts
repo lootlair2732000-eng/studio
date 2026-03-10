@@ -21,7 +21,7 @@ import { Question, MOCK_QUESTIONS } from '@/lib/mock-data';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const QUESTIONS_PER_TEST = 20;
-const REFILL_THRESHOLD = 40; // Generate more questions when available unseen drops below 40
+const REFILL_THRESHOLD = 50; // Generate more questions when available unseen drops below 50
 
 const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   gk: 'gk_questions',
@@ -118,30 +118,27 @@ export async function getMockTestQuestions(
   const questionsSnap = await getDocs(query(questionsRef, limit(2000))); 
   const dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
   
-  // 3. Combine with static mock data for initial pool variety
+  // 3. Combine with static mock data
   const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
   const totalPool = [...dbQuestions, ...staticPool];
   
   let availableUnseen = totalPool.filter(q => !seenIds.has(q.id));
 
   // 4. Proactive AI Refill Logic
-  // If we have fewer than 40 questions left unseen, trigger generation to grow the bank
+  // If we have fewer than 50 questions left unseen, trigger generation to grow the bank
   if (availableUnseen.length < REFILL_THRESHOLD) {
     console.log(`Pool for ${subjectId} is low (${availableUnseen.length} left). Scaling database with AI...`);
-    const newBatch = await generateNewQuestions(subjectId, subjectName, 20);
-    
-    if (newBatch.length > 0) {
-      await saveQuestionsToDb(db, collectionName, subjectId, newBatch);
-      // Re-fetch to include newly generated questions
-      const updatedSnap = await getDocs(query(questionsRef, limit(2000)));
-      const updatedDbQuestions = updatedSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
-      availableUnseen = [...updatedDbQuestions, ...staticPool].filter(q => !seenIds.has(q.id));
-    }
+    // Trigger generation (background)
+    generateNewQuestions(subjectId, subjectName, 30).then(newBatch => {
+      if (newBatch.length > 0) {
+        saveQuestionsToDb(db, collectionName, subjectId, newBatch);
+      }
+    });
   }
 
-  // 5. Final fallback: If unseen is still less than 20 after refill attempts, reset history
+  // 5. Final fallback: If unseen is still less than 20, reset history to allow a fresh cycle
   if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.warn(`Exhausted all questions for ${subjectId}. Resetting history for cycle.`);
+    console.warn(`Exhausted all ${totalPool.length} questions for ${subjectId}. Resetting history for new cycle.`);
     if (userId && historySnap) {
       const batch = writeBatch(db);
       historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
@@ -152,10 +149,15 @@ export async function getMockTestQuestions(
     availableUnseen = totalPool;
   }
 
-  // 6. Select 20 Random Questions
-  const selected = availableUnseen
-    .sort(() => Math.random() - 0.5)
-    .slice(0, QUESTIONS_PER_TEST);
+  // 6. Select 20 Random Questions from Unseen (or Reset Pool)
+  // Fisher-Yates shuffle for true randomness
+  const shuffled = [...availableUnseen];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  
+  const selected = shuffled.slice(0, QUESTIONS_PER_TEST);
 
   // 7. Save to History (Non-blocking)
   if (userId) {
@@ -172,7 +174,7 @@ export async function getMockTestQuestions(
     selected.forEach(q => {
       if (!currentHistoryArr.includes(q.id)) currentHistoryArr.push(q.id);
     });
-    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistoryArr.slice(-500))); 
+    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistoryArr.slice(-1000))); 
   }
 
   return selected;
