@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useRef } from 'react';
@@ -345,7 +344,7 @@ export default function AdminDashboard() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input placeholder="Search questions..." className="pl-9 h-9" />
               </div>
-            </Header>
+            </CardHeader>
             <CardContent className="p-0">
               <div className="p-12 text-center">
                 <Database className="w-12 h-12 text-slate-200 mx-auto mb-4" />
