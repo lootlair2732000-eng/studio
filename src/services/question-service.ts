@@ -21,7 +21,7 @@ import { Question, MOCK_QUESTIONS } from '@/lib/mock-data';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const QUESTIONS_PER_TEST = 20;
-const REFILL_THRESHOLD = 50; // Generate more questions when available unseen drops below 50
+const REFILL_THRESHOLD = 500; // Generate more questions when available unseen drops below 500 to reach 5000+ target
 
 const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   gk: 'gk_questions',
@@ -95,7 +95,7 @@ export async function getMockTestQuestions(
   const collectionName = SUBJECT_COLLECTION_MAP[subjectId];
   if (!collectionName) throw new Error(`Invalid subject ID: ${subjectId}`);
 
-  // 1. Get history (User-based or Session-based)
+  // 1. Get ALL history (User-based or Session-based)
   let seenIds = new Set<string>();
   let historySnap: any = null;
 
@@ -113,32 +113,35 @@ export async function getMockTestQuestions(
     }
   }
 
-  // 2. Fetch all current questions from DB (limited for performance, but scalable)
+  // 2. Fetch all current questions from DB (up to 5000)
   const questionsRef = collection(db, collectionName);
-  const questionsSnap = await getDocs(query(questionsRef, limit(2000))); 
+  const questionsSnap = await getDocs(query(questionsRef, limit(5000))); 
   const dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
   
   // 3. Combine with static mock data
   const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
   const totalPool = [...dbQuestions, ...staticPool];
   
-  let availableUnseen = totalPool.filter(q => !seenIds.has(q.id));
+  // De-duplicate total pool by ID to be safe
+  const uniquePoolMap = new Map();
+  totalPool.forEach(q => uniquePoolMap.set(q.id, q));
+  const finalPool = Array.from(uniquePoolMap.values());
 
-  // 4. Proactive AI Refill Logic
-  // If we have fewer than 50 questions left unseen, trigger generation to grow the bank
-  if (availableUnseen.length < REFILL_THRESHOLD) {
-    console.log(`Pool for ${subjectId} is low (${availableUnseen.length} left). Scaling database with AI...`);
-    // Trigger generation (background)
-    generateNewQuestions(subjectId, subjectName, 30).then(newBatch => {
-      if (newBatch.length > 0) {
-        saveQuestionsToDb(db, collectionName, subjectId, newBatch);
-      }
-    });
+  let availableUnseen = finalPool.filter(q => !seenIds.has(q.id));
+
+  // 4. Proactive AI Refill Logic - Build towards 5000+ per subject
+  if (finalPool.length < 5000) {
+     // Trigger generation in background to grow the collection
+     generateNewQuestions(subjectId, subjectName, 30).then(newBatch => {
+       if (newBatch.length > 0) {
+         saveQuestionsToDb(db, collectionName, subjectId, newBatch);
+       }
+     });
   }
 
   // 5. Final fallback: If unseen is still less than 20, reset history to allow a fresh cycle
   if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.warn(`Exhausted all ${totalPool.length} questions for ${subjectId}. Resetting history for new cycle.`);
+    console.warn(`Exhausted available unique questions for ${subjectId}. Resetting history for new cycle.`);
     if (userId && historySnap) {
       const batch = writeBatch(db);
       historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
@@ -146,11 +149,10 @@ export async function getMockTestQuestions(
     } else if (typeof window !== 'undefined') {
       sessionStorage.removeItem(`guest_history_${subjectId}`);
     }
-    availableUnseen = totalPool;
+    availableUnseen = finalPool;
   }
 
-  // 6. Select 20 Random Questions from Unseen (or Reset Pool)
-  // Fisher-Yates shuffle for true randomness
+  // 6. Select 20 Random Questions
   const shuffled = [...availableUnseen];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -174,7 +176,7 @@ export async function getMockTestQuestions(
     selected.forEach(q => {
       if (!currentHistoryArr.includes(q.id)) currentHistoryArr.push(q.id);
     });
-    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistoryArr.slice(-1000))); 
+    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistoryArr.slice(-5000))); 
   }
 
   return selected;
