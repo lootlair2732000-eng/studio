@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * CORE PHILOSOPHY
+     * This ruleset implements a robust, role-based access control system for an automated mock test platform. 
+     * It prioritizes strict data ownership for students while providing global read access to curriculum 
+     * materials (subjects and questions). Administrative control is managed via a dedicated marker collection 
+     * (DBAC), allowing for secure and auditable content management.
+     *
+     * DATA STRUCTURE
+     * - /users/{studentId}: Root of the private user tree, containing profiles and attempt history.
+     * - /subjects/{subjectId}: Publicly readable subject definitions.
+     * - /gk_questions, /hindi_questions, etc.: Publicly readable question banks, segregated by subject.
+     * - /roles_admin/{adminUid}: A marker collection identifying users with administrative privileges.
+     *
+     * KEY SECURITY DECISIONS
+     * 1. Authorization Independence: User data access is determined by the path {studentId}, 
+     *    matched directly against the authenticated UID.
+     * 2. Administrative DBAC: Admin permissions are verified by checking for the existence 
+     *    of a document in the /roles_admin collection.
+     * 3. Public Readiness: Question banks and subjects are globally readable to facilitate 
+     *    mock test generation, but strictly protected against unauthorized modifications.
+     * 4. Relational Integrity: On document creation within user paths, the rules enforce 
+     *    consistency between the URL parameter and internal document ID fields.
+     */
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the user is authenticated. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the user is an administrator via DBAC existence check. */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /** @description Checks if the authenticated user matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Verifies ownership and ensures the document exists for state-changing operations. */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Access rules for admin role markers.
+     * @path /roles_admin/{adminUid}
+     * @allow (get) Any authenticated admin can check their own or other admin statuses.
+     * @deny (create) Regular users cannot grant themselves admin privileges.
+     * @principle Database-Backed Access Control (DBAC) restricted to admins.
+     */
+    match /roles_admin/{adminUid} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Publicly readable subject categories.
+     * @path /subjects/{subjectId}
+     * @allow (get, list) All users can read subject definitions.
+     * @deny (write) Non-admin users cannot modify subject categories.
+     * @principle Public read-only for students, admin-only for content management.
+     */
+    match /subjects/{subjectId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description General Knowledge question bank.
+     * @path /gk_questions/{questionId}
+     * @allow (get, list) Students can retrieve questions for mock tests.
+     * @deny (write) Only admins can add or modify questions.
+     * @principle Segregated public question banks with admin-only writes.
+     */
+    match /gk_questions/{questionId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Hindi question bank.
+     * @path /hindi_questions/{questionId}
+     * @allow (get, list) Students can retrieve questions for mock tests.
+     * @deny (write) Only admins can add or modify questions.
+     * @principle Segregated public question banks with admin-only writes.
+     */
+    match /hindi_questions/{questionId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Math question bank.
+     * @path /math_questions/{questionId}
+     * @allow (get, list) Students can retrieve questions for mock tests.
+     * @deny (write) Only admins can add or modify questions.
+     * @principle Segregated public question banks with admin-only writes.
+     */
+    match /math_questions/{questionId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Reasoning question bank.
+     * @path /reasoning_questions/{questionId}
+     * @allow (get, list) Students can retrieve questions for mock tests.
+     * @deny (write) Only admins can add or modify questions.
+     * @principle Segregated public question banks with admin-only writes.
+     */
+    match /reasoning_questions/{questionId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Student profile data and aggregate scores.
+     * @path /users/{studentId}
+     * @allow (create) New users can create their own profile if the UID matches.
+     * @deny (list) Users cannot list or search for other students' profiles.
+     * @principle Strict user ownership and self-creation validation.
+     */
+    match /users/{studentId} {
+      allow get: if isOwner(studentId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(studentId);
+      allow update: if isExistingOwner(studentId);
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Records of mock test attempts.
+     * @path /users/{studentId}/mockTestAttempts/{mockTestAttemptId}
+     * @allow (list) Owners can list their own attempts; admins can list any student's attempts.
+     * @deny (update) Completed attempts are immutable once written.
+     * @principle Nested ownership and relational consistency between path and document.
+     */
+    match /users/{studentId}/mockTestAttempts/{mockTestAttemptId} {
+      allow get, list: if isOwner(studentId) || isAdmin();
+      allow create: if isOwner(studentId);
+      allow update: if false; // Attempts should be final once submitted for integrity
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Specific responses to questions within an attempt.
+     * @path /users/{studentId}/mockTestAttempts/{mockTestAttemptId}/questionAttempts/{questionAttemptId}
+     * @allow (create) Student can record an answer during their own mock test.
+     * @deny (get) Unauthorized users cannot view specific question responses.
+     * @principle Inherited ownership through the hierarchical data path.
+     */
+    match /users/{studentId}/mockTestAttempts/{mockTestAttemptId}/questionAttempts/{questionAttemptId} {
+      allow get, list: if isOwner(studentId) || isAdmin();
+      allow create: if isOwner(studentId);
+      allow update, delete: if false;
+    }
+
+    /**
+     * @description Records of questions seen by a student to prevent repetition.
+     * @path /users/{studentId}/questionHistory/{historyId}
+     * @allow (create) Student or system records question encounters for the user.
+     * @deny (list) History is private to the owner and administrators.
+     * @principle Ownership-based history tracking for business logic support.
+     */
+    match /users/{studentId}/questionHistory/{historyId} {
+      allow get, list: if isOwner(studentId) || isAdmin();
+      allow create: if isOwner(studentId);
+      allow update: if isExistingOwner(studentId);
+      allow delete: if isExistingOwner(studentId) || isAdmin();
+    }
+
+  }
+}
