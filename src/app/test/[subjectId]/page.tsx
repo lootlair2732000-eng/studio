@@ -1,12 +1,11 @@
 
 "use client"
 
-import { useState, useEffect, use, useCallback } from 'react';
+import { useState, useEffect, use, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   ChevronLeft, ChevronRight, Clock, 
-  Flag, CheckCircle2,
-  Sparkles, Loader2
+  CheckCircle2, Sparkles, Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +14,8 @@ import { SUBJECTS, MOCK_QUESTIONS, Question } from '@/lib/mock-data';
 import { generateQuestions } from '@/ai/flows/generate-questions-flow';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+
+const QUESTIONS_PER_TEST = 20;
 
 export default function TestPage({ params }: { params: Promise<{ subjectId: string }> }) {
   const { subjectId } = use(params);
@@ -30,33 +31,79 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   const [isMounted, setIsMounted] = useState(false);
   const [isAiGenerated, setIsAiGenerated] = useState(false);
 
+  // Use a ref to prevent multiple initialization calls in strict mode
+  const initialized = useRef(false);
+
+  const getUsedQuestionIds = useCallback(() => {
+    if (typeof window === 'undefined') return [];
+    const stored = localStorage.getItem(`used_questions_${subjectId}`);
+    return stored ? JSON.parse(stored) : [];
+  }, [subjectId]);
+
+  const saveUsedQuestionIds = useCallback((newIds: string[]) => {
+    if (typeof window === 'undefined') return;
+    const current = getUsedQuestionIds();
+    const updated = Array.from(new Set([...current, ...newIds]));
+    localStorage.setItem(`used_questions_${subjectId}`, JSON.stringify(updated));
+  }, [subjectId, getUsedQuestionIds]);
+
+  const clearUsedQuestions = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    localStorage.removeItem(`used_questions_${subjectId}`);
+  }, [subjectId]);
+
   useEffect(() => {
     setIsMounted(true);
+    if (initialized.current) return;
+    initialized.current = true;
+
     async function initTest() {
       setIsLoading(true);
       try {
-        // Attempt to generate 20 questions via AI
-        const result = await generateQuestions({
-          subject: subject?.name || 'General Knowledge',
-          subjectId: subjectId,
-          count: 20,
-          difficulty: 'medium'
-        });
+        const usedIds = getUsedQuestionIds();
         
-        if (result && result.questions && result.questions.length > 0) {
-          setQuestions(result.questions as Question[]);
-          setIsAiGenerated(true);
+        // 1. Try to get unused questions from local pool
+        let pool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId && !usedIds.includes(q.id));
+        
+        // 2. If pool is empty, we might have used all questions. Reset or generate fresh.
+        if (pool.length < QUESTIONS_PER_TEST) {
+          console.log("Pool exhausted or small. Generating fresh AI questions...");
+          const result = await generateQuestions({
+            subject: subject?.name || 'General Knowledge',
+            subjectId: subjectId,
+            count: QUESTIONS_PER_TEST,
+            difficulty: 'medium'
+          });
+          
+          if (result?.questions?.length > 0) {
+            setQuestions(result.questions as Question[]);
+            setIsAiGenerated(true);
+            saveUsedQuestionIds(result.questions.map(q => q.id));
+          } else {
+            throw new Error('AI failed to provide questions');
+          }
         } else {
-          throw new Error('No AI questions returned');
+          // 3. Pick 20 random ones from the local unused pool
+          const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
+          setQuestions(shuffled);
+          setIsAiGenerated(false);
+          saveUsedQuestionIds(shuffled.map(q => q.id));
         }
       } catch (error: any) {
-        console.warn("AI Generation fallback initiated:", error.message);
+        console.warn("Falling back to any available subject questions:", error.message);
+        // Emergency fallback: Just pick any 20 from this subject
+        const fallbackPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+        const shuffled = [...fallbackPool].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
         
-        // STRICT Subject Filtering: Only pick questions for the selected subject
-        const filtered = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-        
-        // Randomly pick up to 20 questions from the filtered pool
-        const shuffled = [...filtered].sort(() => Math.random() - 0.5).slice(0, 20);
+        if (shuffled.length === 0) {
+            toast({
+                variant: "destructive",
+                title: "No questions found",
+                description: "Try selecting a different subject."
+            });
+            router.push('/subjects');
+            return;
+        }
         
         setQuestions(shuffled);
         setIsAiGenerated(false);
@@ -66,14 +113,13 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
     }
 
     initTest();
-  }, [subjectId, subject?.name]);
+  }, [subjectId, subject?.name, saveUsedQuestionIds, getUsedQuestionIds, router, toast]);
 
   const handleFinish = useCallback(() => {
     const score = questions.reduce((acc, q) => {
       return acc + (answers[q.id] === q.correctAnswer ? 1 : 0);
     }, 0);
     
-    // Store in sessionStorage to avoid 414 URI Too Large error
     if (typeof window !== 'undefined') {
       sessionStorage.setItem(`test_results_${subjectId}`, JSON.stringify({
         questions,
@@ -125,13 +171,11 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   if (isLoading || !isMounted) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center space-y-6">
-        <div className="relative">
-          <Loader2 className="w-16 h-16 text-primary animate-spin" />
-        </div>
+        <Loader2 className="w-16 h-16 text-primary animate-spin" />
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-slate-800">मॉक टेस्ट तैयार हो रहा है</h2>
+          <h2 className="text-2xl font-bold text-slate-800">नया मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            हम आपके लिए {subject?.name || 'परीक्षा'} के विशेष प्रश्न तैयार कर रहे हैं...
+            हम आपके लिए ताज़ा और यूनीक प्रश्न तैयार कर रहे हैं...
           </p>
         </div>
       </div>
@@ -149,19 +193,19 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             <ChevronLeft className="w-6 h-6" />
           </Button>
           <div>
-            <h1 className="font-bold text-sm md:text-base truncate max-w-[150px] md:max-w-none">
+            <h1 className="font-bold text-sm md:text-base truncate">
               {subject?.name || 'मॉक टेस्ट'}
             </h1>
             <div className="flex items-center gap-1.5 text-[10px] md:text-xs text-muted-foreground">
               {isAiGenerated ? (
                 <>
                   <Sparkles className="w-3 h-3 text-accent" />
-                  AI जनरेटेड सेशन
+                  AI पावर्ड - यूनिक प्रश्न
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-3 h-3 text-green-500" />
-                  क्यूरेटेड अभ्यास सेट
+                  वेरिफाइड प्रश्न सेट
                 </>
               )}
             </div>
@@ -188,13 +232,13 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
 
       <div className="flex-1 overflow-auto p-4 md:p-8 flex flex-col items-center">
         <div className="max-w-3xl w-full space-y-6">
-          <div className="flex flex-wrap gap-2 mb-4 bg-white p-3 rounded-xl border shadow-sm">
+          <div className="flex flex-wrap gap-2 mb-4 bg-white p-3 rounded-xl border shadow-sm overflow-x-auto">
             {questions.map((_, i) => (
               <button
                 key={i}
                 onClick={() => setCurrentIdx(i)}
                 className={cn(
-                  "w-8 h-8 rounded-lg text-xs font-bold transition-all flex items-center justify-center border",
+                  "w-8 h-8 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center justify-center border",
                   i === currentIdx ? "bg-primary text-white border-primary shadow-md scale-110" : 
                   answers[questions[i].id] ? "bg-green-100 text-green-700 border-green-200" :
                   "bg-white text-slate-500 border-slate-200 hover:border-primary/50"
@@ -209,8 +253,8 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             <Card className="border-none shadow-xl rounded-2xl overflow-hidden bg-white">
               <CardContent className="p-6 md:p-10 space-y-8">
                 <div className="flex justify-between items-start gap-4">
-                  <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10">
-                    प्रश्न {currentIdx + 1} ({questions.length} में से)
+                  <Badge variant="secondary" className="bg-primary/5 text-primary">
+                    प्रश्न {currentIdx + 1} / {questions.length}
                   </Badge>
                 </div>
 
@@ -231,15 +275,15 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
                           className={cn(
                             "w-full text-left p-4 md:p-5 rounded-2xl border-2 transition-all flex items-center gap-4 group",
                             isSelected 
-                              ? "border-primary bg-primary/5 shadow-md ring-1 ring-primary/20" 
-                              : "border-slate-100 bg-slate-50/50 hover:border-primary/30 hover:bg-white hover:shadow-sm"
+                              ? "border-primary bg-primary/5 shadow-md" 
+                              : "border-slate-100 bg-slate-50/50 hover:border-primary/30"
                           )}
                         >
                           <span className={cn(
                             "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm border-2 transition-colors",
                             isSelected 
                               ? "bg-primary text-white border-primary" 
-                              : "bg-white text-slate-400 border-slate-200 group-hover:border-primary/30"
+                              : "bg-white text-slate-400 border-slate-200"
                           )}>
                             {optionLabel}
                           </span>
@@ -258,7 +302,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             </Card>
           ) : (
             <div className="p-12 text-center text-muted-foreground bg-white rounded-3xl border border-dashed">
-              इस विषय के लिए कोई प्रश्न नहीं मिला।
+              इस विषय के लिए प्रश्न लोड नहीं हो सके। कृपया रिफ्रेश करें।
             </div>
           )}
 
@@ -279,7 +323,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
                 onClick={handleFinish}
                 className="flex-1 md:flex-none md:min-w-[140px] bg-primary rounded-xl shadow-lg"
               >
-                समाप्त करें <CheckCircle2 className="w-4 h-4 ml-2" />
+                सबमिट करें <CheckCircle2 className="w-4 h-4 ml-2" />
               </Button>
             ) : (
               <Button 
