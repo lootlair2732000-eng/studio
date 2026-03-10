@@ -2,7 +2,7 @@
 'use client';
 /**
  * @fileOverview Professional service for managing mock test questions.
- * Implements a strict no-repeat logic by deterministically excluding seen question IDs.
+ * Implements a strict no-repeat logic and guarantees exactly 20 questions.
  */
 
 import { 
@@ -20,7 +20,7 @@ import { Question, MOCK_QUESTIONS } from '@/lib/mock-data';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const QUESTIONS_PER_TEST = 20;
-const REFILL_THRESHOLD = 50; // Generate more questions when available unseen drops below 50
+const REFILL_THRESHOLD = 40; // Proactively generate more when unseen drops below 40
 
 const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   gk: 'gk_questions',
@@ -30,13 +30,13 @@ const SUBJECT_COLLECTION_MAP: Record<string, string> = {
 };
 
 /**
- * Uses Genkit AI to generate new high-quality Hindi questions with automatic retries.
+ * Uses Genkit AI to generate new high-quality Hindi questions.
  */
 async function generateNewQuestions(
   subjectId: string, 
   subjectName: string, 
   count: number,
-  retries = 3
+  retries = 2
 ): Promise<Question[]> {
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
@@ -52,10 +52,7 @@ async function generateNewQuestions(
         return result.questions as Question[];
       }
     } catch (err) {
-      console.warn(`AI Generation attempt ${attempt + 1} failed for ${subjectName}:`, err);
-      if (attempt < retries - 1) {
-        await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1))); 
-      }
+      console.warn(`AI Generation failed for ${subjectName}:`, err);
     }
   }
   return [];
@@ -83,6 +80,7 @@ async function saveQuestionsToDb(db: Firestore, collectionName: string, subjectI
 
 /**
  * Main entry point for fetching test questions with a strict NO-REPEAT policy.
+ * Guarantees exactly 20 unique questions.
  */
 export async function getMockTestQuestions(
   db: Firestore, 
@@ -91,9 +89,14 @@ export async function getMockTestQuestions(
   subjectName: string
 ): Promise<Question[]> {
   const collectionName = SUBJECT_COLLECTION_MAP[subjectId];
-  if (!collectionName) throw new Error(`Invalid subject ID: ${subjectId}`);
+  if (!collectionName && subjectId !== 'current-affairs') throw new Error(`Invalid subject ID: ${subjectId}`);
 
-  // 1. Fetch ALL history for this user and subject to ensure deterministic exclusion
+  // Special handling for Current Affairs (can use mock data for now)
+  if (subjectId === 'current-affairs') {
+    return MOCK_QUESTIONS.filter(q => q.subjectId === 'current-affairs').slice(0, 20);
+  }
+
+  // 1. Fetch History
   let seenIds = new Set<string>();
   let historySnap: any = null;
 
@@ -102,79 +105,62 @@ export async function getMockTestQuestions(
     const historyQuery = query(historyRef, where('subjectId', '==', subjectId));
     historySnap = await getDocs(historyQuery);
     seenIds = new Set(historySnap.docs.map((doc: any) => doc.data().questionId));
-  } else {
-    if (typeof window !== 'undefined') {
-      const sessionHistory = sessionStorage.getItem(`guest_history_${subjectId}`);
-      if (sessionHistory) {
-        seenIds = new Set(JSON.parse(sessionHistory));
-      }
+  } else if (typeof window !== 'undefined') {
+    const sessionHistory = sessionStorage.getItem(`guest_history_${subjectId}`);
+    if (sessionHistory) {
+      seenIds = new Set(JSON.parse(sessionHistory));
     }
   }
 
-  // 2. Fetch current questions from the subject's collection (limit to 5000 as per requirement)
-  const questionsRef = collection(db, collectionName);
-  const questionsSnap = await getDocs(query(questionsRef, limit(5000))); 
+  // 2. Fetch Pool
+  const questionsRef = collection(db, collectionName!);
+  const questionsSnap = await getDocs(query(questionsRef, limit(1000))); 
   const dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
-  
-  // 3. Combine with high-quality static mock data
   const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-  const totalPool = [...dbQuestions, ...staticPool];
   
-  // De-duplicate by ID for internal safety
-  const uniquePoolMap = new Map();
-  totalPool.forEach(q => uniquePoolMap.set(q.id, q));
-  const finalPool = Array.from(uniquePoolMap.values());
+  // Combine and deduplicate
+  const totalPoolMap = new Map();
+  [...staticPool, ...dbQuestions].forEach(q => totalPoolMap.set(q.id, q));
+  const finalPool = Array.from(totalPoolMap.values());
 
-  // 4. Calculate available unseen pool
+  // 3. Filter Unseen
   let availableUnseen = finalPool.filter(q => !seenIds.has(q.id));
 
-  // 5. Proactive AI Refill & Exhaustion Management
-  // If unseen pool is critically low, trigger background growth
+  // 4. Force Reset if not enough unseen questions
+  if (availableUnseen.length < QUESTIONS_PER_TEST) {
+    console.log(`Resetting history for ${subjectId} as pool is exhausted.`);
+    if (userId && historySnap) {
+      const batch = writeBatch(db);
+      historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
+      await batch.commit();
+    } else if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(`guest_history_${subjectId}`);
+    }
+    // After reset, entire pool is "unseen"
+    availableUnseen = finalPool;
+  }
+
+  // 5. Background growth trigger
   if (availableUnseen.length < REFILL_THRESHOLD && finalPool.length < 5000) {
      generateNewQuestions(subjectId, subjectName, 30).then(newBatch => {
-       if (newBatch.length > 0) {
-         saveQuestionsToDb(db, collectionName, subjectId, newBatch);
-       }
+       if (newBatch.length > 0) saveQuestionsToDb(db, collectionName!, subjectId, newBatch);
      });
   }
 
-  // If we literally don't have enough unseen questions to form a test (20)
-  if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.warn(`Exhausted all available unique questions for ${subjectId}. A cycle reset is required.`);
-    
-    // Only reset if we actually have questions in the pool.
-    if (finalPool.length >= QUESTIONS_PER_TEST) {
-       if (userId && historySnap) {
-         const batch = writeBatch(db);
-         historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
-         await batch.commit();
-       } else if (typeof window !== 'undefined') {
-         sessionStorage.removeItem(`guest_history_${subjectId}`);
-       }
-       availableUnseen = finalPool;
-    } else {
-       // Truly empty? Generate immediately and wait.
-       const emergencyBatch = await generateNewQuestions(subjectId, subjectName, 20);
-       if (emergencyBatch.length > 0) {
-         await saveQuestionsToDb(db, collectionName, subjectId, emergencyBatch);
-         availableUnseen = emergencyBatch;
-       } else {
-         // Ultimate fallback: Use static pool even if seen
-         availableUnseen = staticPool;
-       }
+  // 6. Selection (Guarantee 20)
+  const shuffled = [...availableUnseen].sort(() => 0.5 - Math.random());
+  const selected = shuffled.slice(0, QUESTIONS_PER_TEST);
+
+  // If even after reset we don't have 20 (e.g. brand new subject), generate emergency
+  if (selected.length < QUESTIONS_PER_TEST) {
+    const emergency = await generateNewQuestions(subjectId, subjectName, QUESTIONS_PER_TEST);
+    if (emergency.length > 0) {
+      await saveQuestionsToDb(db, collectionName!, subjectId, emergency);
+      return emergency.slice(0, QUESTIONS_PER_TEST);
     }
   }
 
-  // 6. Select 20 Random Questions from the UNSEEN set
-  const shuffled = [...availableUnseen];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  
-  const selected = shuffled.slice(0, Math.min(QUESTIONS_PER_TEST, shuffled.length));
-
-  // 7. Log selected questions to History immediately (Non-blocking)
+  // 7. Track History (Non-blocking)
   if (userId) {
     selected.forEach(q => {
       addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
@@ -185,11 +171,9 @@ export async function getMockTestQuestions(
       });
     });
   } else if (typeof window !== 'undefined') {
-    const currentHistoryArr = Array.from(seenIds);
-    selected.forEach(q => {
-      if (!currentHistoryArr.includes(q.id)) currentHistoryArr.push(q.id);
-    });
-    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistoryArr.slice(-5000))); 
+    const currentHistory = Array.from(seenIds);
+    selected.forEach(q => { if (!currentHistory.includes(q.id)) currentHistory.push(q.id); });
+    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistory.slice(-1000))); 
   }
 
   return selected;

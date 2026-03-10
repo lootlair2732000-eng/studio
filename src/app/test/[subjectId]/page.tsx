@@ -32,26 +32,29 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   const [isMounted, setIsMounted] = useState(false);
   const [isAiGenerated, setIsAiGenerated] = useState(false);
 
-  const initialized = useRef(false);
+  const initCalled = useRef(false);
 
   useEffect(() => {
     setIsMounted(true);
-    if (initialized.current || isAuthLoading || !firestore) return;
-    initialized.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (initCalled.current || isAuthLoading || !firestore || !isMounted) return;
+    initCalled.current = true;
 
     async function initTest() {
       setIsLoading(true);
       try {
-        // Robust service-based unique question selection with AI auto-refill
-        // Works for both Auth and Guest (via internal service fallback)
         const fetchedQuestions = await getMockTestQuestions(
-          firestore,
+          firestore!,
           user?.uid || null,
           subjectId,
           subject?.name || 'General Knowledge'
         );
         
-        if (fetchedQuestions.length === 0) throw new Error("No questions available");
+        if (fetchedQuestions.length < 20) {
+          throw new Error("Insufficient questions available");
+        }
         
         setQuestions(fetchedQuestions);
         setIsAiGenerated(fetchedQuestions.some(q => (q as any).isGenerated));
@@ -59,8 +62,8 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         console.error("Test initialization error:", error);
         toast({
           variant: "destructive",
-          title: "Error loading test",
-          description: "Could not retrieve unique questions. Please check your connection."
+          title: "टेस्ट शुरू नहीं हो सका",
+          description: "पर्याप्त प्रश्न उपलब्ध नहीं हैं। कृपया दोबारा प्रयास करें।"
         });
         router.push('/subjects');
       } finally {
@@ -69,7 +72,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
     }
 
     initTest();
-  }, [subjectId, subject?.name, firestore, user, isAuthLoading, router, toast]);
+  }, [subjectId, subject?.name, firestore, user, isAuthLoading, router, toast, isMounted]);
 
   const handleFinish = useCallback(() => {
     if (typeof window !== 'undefined') {
@@ -87,7 +90,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   }, [questions, answers, router, subjectId]);
 
   useEffect(() => {
-    if (isLoading || !isMounted) return;
+    if (isLoading || !isMounted || questions.length === 0) return;
     if (timeLeft <= 0) {
       handleFinish();
       return;
@@ -96,7 +99,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
       setTimeLeft(prev => prev - 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft, isLoading, isMounted, handleFinish]);
+  }, [timeLeft, isLoading, isMounted, handleFinish, questions.length]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -132,9 +135,9 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           <Sparkles className="absolute -top-2 -right-2 w-6 h-6 text-accent animate-pulse" />
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-slate-800">नया और यूनीक मॉक टेस्ट तैयार हो रहा है</h2>
+          <h2 className="text-2xl font-bold text-slate-800">नया मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            AI आपके लिए बिल्कुल नए और कठिन प्रश्न तैयार कर रहा है...
+            AI आपके लिए 20 यूनीक और कठिन प्रश्न चुन रहा है...
           </p>
         </div>
       </div>
@@ -159,7 +162,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
               {isAiGenerated ? (
                 <>
                   <Sparkles className="w-3 h-3 text-accent" />
-                  AI पावर्ड - पूरी तरह से यूनीक
+                  AI पावर्ड - 100% यूनीक
                 </>
               ) : (
                 <>
@@ -191,7 +194,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
 
       <div className="flex-1 overflow-auto p-4 md:p-8 flex flex-col items-center">
         <div className="max-w-3xl w-full space-y-6">
-          <div className="flex flex-wrap gap-2 mb-4 bg-white p-3 rounded-xl border shadow-sm overflow-x-auto no-scrollbar">
+          <div className="flex flex-wrap gap-2 mb-4 bg-white p-3 rounded-xl border shadow-sm overflow-x-auto no-scrollbar justify-center">
             {questions.map((_, i) => (
               <button
                 key={i}
@@ -261,7 +264,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             </Card>
           ) : (
             <div className="p-12 text-center text-muted-foreground bg-white rounded-3xl border border-dashed">
-              इस विषय के लिए नए प्रश्न लोड नहीं हो सके। कृपया पुन: प्रयास करें।
+              लोड हो रहा है...
             </div>
           )}
 
