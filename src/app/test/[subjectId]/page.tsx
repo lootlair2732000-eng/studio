@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, use, useCallback } from 'react';
@@ -49,16 +50,12 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           throw new Error('No AI questions returned');
         }
       } catch (error: any) {
-        console.error("AI Generation failed:", error);
+        console.warn("AI Generation fallback initiated:", error.message);
         
-        // Detailed log for resource exhausted error
-        if (error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED')) {
-          console.warn("AI Quota exhausted. Falling back to curated database.");
-        }
-
         // Fallback with randomization from local database
         const filtered = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
         const source = filtered.length >= 20 ? filtered : MOCK_QUESTIONS;
+        // Randomly pick 20 questions
         const shuffled = [...source].sort(() => Math.random() - 0.5).slice(0, 20);
         setQuestions(shuffled);
         setIsAiGenerated(false);

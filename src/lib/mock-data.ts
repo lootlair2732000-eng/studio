@@ -1,3 +1,4 @@
+
 export interface Option {
   id: string;
   text: string;
@@ -44,6 +45,7 @@ export const EXAM_CATEGORIES: ExamCategory[] = [
   { id: 'up-police', name: 'UP Police', icon: 'Users' },
 ];
 
+// Expanded database of Hindi questions for competitive exams
 export const MOCK_QUESTIONS: Question[] = [
   // GK Questions
   {
@@ -91,7 +93,52 @@ export const MOCK_QUESTIONS: Question[] = [
     explanation: 'डॉ. बी.आर. अंबेडकर को भारतीय संविधान की मसौदा समिति का अध्यक्ष होने के कारण संविधान का जनक माना जाता है।',
     tags: ['राजनीति']
   },
-  
+  {
+    id: 'gk6',
+    subjectId: 'gk',
+    questionText: 'पानीपत की पहली लड़ाई किस वर्ष लड़ी गई थी?',
+    options: ['1526', '1556', '1761', '1527'],
+    correctAnswer: '1526',
+    explanation: 'पानीपत की पहली लड़ाई 1526 में बाबर और इब्राहिम लोदी के बीच हुई थी।',
+    tags: ['इतिहास']
+  },
+  {
+    id: 'gk7',
+    subjectId: 'gk',
+    questionText: 'कथकली किस राज्य का शास्त्रीय नृत्य है?',
+    options: ['तमिलनाडु', 'कर्नाटक', 'केरल', 'आंध्र प्रदेश'],
+    correctAnswer: 'केरल',
+    explanation: 'कथकली केरल का एक पारंपरिक और शास्त्रीय नृत्य रूप है।',
+    tags: ['कला और संस्कृति']
+  },
+  {
+    id: 'gk8',
+    subjectId: 'gk',
+    questionText: 'सौर मंडल का सबसे बड़ा ग्रह कौन सा है?',
+    options: ['पृथ्वी', 'मंगल', 'बृहस्पति', 'शनि'],
+    correctAnswer: 'बृहस्पति',
+    explanation: 'बृहस्पति सौर मंडल का सबसे बड़ा ग्रह है।',
+    tags: ['विज्ञान']
+  },
+  {
+    id: 'gk9',
+    subjectId: 'gk',
+    questionText: 'भारत की सिलिकॉन वैली किसे कहा जाता है?',
+    options: ['हैदराबाद', 'पुणे', 'बेंगलुरु', 'मुंबई'],
+    correctAnswer: 'बेंगलुरु',
+    explanation: 'बेंगलुरु को भारत के आईटी हब होने के कारण सिलिकॉन वैली कहा जाता है।',
+    tags: ['भूगोल']
+  },
+  {
+    id: 'gk10',
+    subjectId: 'gk',
+    questionText: 'नोबेल पुरस्कार जीतने वाले पहले भारतीय कौन थे?',
+    options: ['सी.वी. रमन', 'मदर टेरेसा', 'रवींद्रनाथ टैगोर', 'अमर्त्य सेन'],
+    correctAnswer: 'रवींद्रनाथ टैगोर',
+    explanation: 'रवींद्रनाथ टैगोर ने 1913 में साहित्य के लिए नोबेल पुरस्कार जीता था।',
+    tags: ['इतिहास']
+  },
+
   // Math Questions
   {
     id: 'm1',
@@ -128,6 +175,15 @@ export const MOCK_QUESTIONS: Question[] = [
     correctAnswer: '20',
     explanation: '100 * (20/100) = 20.',
     tags: ['अंकगणित']
+  },
+  {
+    id: 'm5',
+    subjectId: 'math',
+    questionText: 'यदि एक आयत की लंबाई 10 सेमी और चौड़ाई 5 सेमी है, तो इसका क्षेत्रफल क्या होगा?',
+    options: ['30 वर्ग सेमी', '50 वर्ग सेमी', '15 वर्ग सेमी', '25 वर्ग सेमी'],
+    correctAnswer: '50 वर्ग सेमी',
+    explanation: 'क्षेत्रफल = लंबाई × चौड़ाई = 10 × 5 = 50.',
+    tags: ['मेंसुरेशन']
   },
 
   // Reasoning Questions
@@ -179,16 +235,31 @@ export const MOCK_QUESTIONS: Question[] = [
     tags: ['शब्दावली']
   },
 
-  // Additional mock questions to fulfill the requirement for a larger set in Hindi
-  ...Array.from({ length: 100 }).map((_, i) => ({
-    id: `auto-${i}`,
-    subjectId: ['gk', 'reasoning', 'math', 'hindi', 'english', 'computer', 'current-affairs'][i % 7],
-    questionText: `यह एक महत्वपूर्ण सरकारी परीक्षा आधारित अभ्यास प्रश्न संख्या ${i + 20} है। कृपया सही उत्तर का चयन करें।`,
-    options: [`विकल्प क`, `विकल्प ख`, `विकल्प ग`, `विकल्प घ`],
-    correctAnswer: `विकल्प क`,
-    explanation: `यह प्रश्न ${i + 20} की विस्तृत व्याख्या है जो आपको अवधारणा समझने में मदद करेगी।`,
-    tags: ['अभ्यास', 'प्रतियोगी परीक्षा']
-  }))
+  // Current Affairs
+  {
+    id: 'ca1',
+    subjectId: 'current-affairs',
+    questionText: 'भारत के वर्तमान (2024) राष्ट्रपति कौन हैं?',
+    options: ['राम नाथ कोविंद', 'द्रौपदी मुर्मू', 'नारायणन', 'प्रतिभा पाटिल'],
+    correctAnswer: 'द्रौपदी मुर्मू',
+    explanation: 'द्रौपदी मुर्मू भारत की वर्तमान और 15वीं राष्ट्रपति हैं।',
+    tags: ['नियुक्तियाँ']
+  },
+
+  // Add a loop to create a representative large set for testing randomization
+  ...Array.from({ length: 200 }).map((_, i) => {
+    const subjects = ['gk', 'reasoning', 'math', 'hindi', 'english', 'computer', 'current-affairs'];
+    const sub = subjects[i % subjects.length];
+    return {
+      id: `auto-db-${i}`,
+      subjectId: sub,
+      questionText: `यह ${SUBJECTS.find(s=>s.id===sub)?.name} का अभ्यास प्रश्न संख्या ${i + 50} है। कृपया ध्यान से उत्तर दें।`,
+      options: [`विकल्प A - सही`, `विकल्प B - गलत`, `विकल्प C - गलत`, `विकल्प D - गलत`],
+      correctAnswer: `विकल्प A - सही`,
+      explanation: `यह प्रश्न ${i + 50} की व्याख्या है। इसका उद्देश्य आपके ज्ञान का परीक्षण करना है।`,
+      tags: ['प्रतियोगी परीक्षा', 'अभ्यास']
+    };
+  })
 ];
 
 export interface LeaderboardEntry {
