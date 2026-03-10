@@ -1,3 +1,4 @@
+
 'use client';
 /**
  * @fileOverview Professional service for managing mock test questions.
@@ -149,18 +150,19 @@ export async function getMockTestQuestions(
     // Edge Case: Pool nearly exhausted. Take all remaining unseen + some seen (randomized)
     console.log(`Pool almost exhausted for ${subjectId}. Supplementing with seen questions.`);
     const seenPool = finalPool.filter(q => seenIds.has(q.id)).sort(() => 0.5 - Math.random());
-    selected = [...availableUnseen, ...seenPool.slice(0, QUESTIONS_PER_TEST - availableUnseen.length)];
+    selected = [...availableUnseen, ...seenPool.slice(0, Math.min(QUESTIONS_PER_TEST - availableUnseen.length, seenPool.length))];
     
     // If even total pool is < 20 (shouldn't happen with 150+ static questions), just take everything
     if (selected.length < QUESTIONS_PER_TEST) {
-      selected = finalPool.sort(() => 0.5 - Math.random()).slice(0, Math.min(QUESTIONS_PER_TEST, finalPool.length));
+      const remainingNeeded = QUESTIONS_PER_TEST - selected.length;
+      const extra = finalPool.filter(q => !selected.some(sq => sq.id === q.id))
+                           .sort(() => 0.5 - Math.random())
+                           .slice(0, remainingNeeded);
+      selected = [...selected, ...extra];
     }
-
-    // Trigger history reset for next time if we've officially looped
-    if (userId && availableUnseen.length === 0) {
-      console.log("Officially looped. Resetting history for", subjectId);
-      // Reset logic would normally go here, but supplementing is safer for UX
-    }
+    
+    // Limit to exactly 20
+    selected = selected.slice(0, QUESTIONS_PER_TEST);
   }
 
   // 5. Proactive AI Refilling (Background)

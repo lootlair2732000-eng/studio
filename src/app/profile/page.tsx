@@ -128,6 +128,7 @@ export default function ProfilePage() {
               <div className="text-xs text-amber-700 leading-relaxed">
                 <p className="font-bold mb-1">Admin Access:</p>
                 <p>Login with <span className="font-mono bg-white px-1 rounded">{ADMIN_EMAIL}</span> to access the management panel.</p>
+                <p className="mt-1 opacity-70 italic">Note: Password should be created in Firebase Console.</p>
               </div>
             </div>
           </CardFooter>
