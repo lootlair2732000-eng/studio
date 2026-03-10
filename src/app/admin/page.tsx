@@ -1,10 +1,12 @@
+
 "use client"
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { 
-  Users, FileText, Plus, Search, Edit2, Trash2, 
+  Users, FileText, Plus, Search, Trash2, 
   TrendingUp, Activity, Sparkles, Database, Save,
-  Upload, AlertTriangle, CheckCircle, XCircle, Loader2
+  Upload, AlertTriangle, CheckCircle, Loader2, LogOut
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,7 +20,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { SUBJECTS } from '@/lib/mock-data';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase';
+import { useFirebase, useUser } from '@/firebase';
 import { 
   collection, 
   writeBatch, 
@@ -36,6 +38,8 @@ const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   reasoning: 'reasoning_questions',
 };
 
+const ADMIN_EMAIL = 'admin@gmail.com';
+
 interface UploadedQuestion {
   question: string;
   optionA: string;
@@ -43,15 +47,15 @@ interface UploadedQuestion {
   optionC: string;
   optionD: string;
   answer: string;
-  subject: string;
+  explanation?: string;
 }
 
 export default function AdminDashboard() {
   const { toast } = useToast();
-  const { firestore } = useFirebase();
+  const router = useRouter();
+  const { firestore, auth } = useFirebase();
+  const { user, isUserLoading } = useUser();
   const [useAI, setUseAI] = useState(true);
-  const [apiKey, setApiKey] = useState('••••••••••••••••');
-  const [questionCount, setQuestionCount] = useState('10');
   
   // Upload State
   const [isUploading, setIsUploading] = useState(false);
@@ -60,12 +64,19 @@ export default function AdminDashboard() {
   const [uploadMode, setUploadMode] = useState<'append' | 'replace'>('append');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSaveSettings = () => {
-    toast({
-      title: "Settings Saved",
-      description: "AI Generator configuration has been updated successfully.",
-    });
-  };
+  // Security Check: Only allow admin@gmail.com
+  useEffect(() => {
+    if (!isUserLoading) {
+      if (!user || user.email !== ADMIN_EMAIL) {
+        toast({
+          variant: "destructive",
+          title: "Access Denied",
+          description: "Only administrators can access this page.",
+        });
+        router.push('/profile');
+      }
+    }
+  }, [user, isUserLoading, router, toast]);
 
   const validateQuestion = (q: any): q is UploadedQuestion => {
     return (
@@ -93,25 +104,12 @@ export default function AdminDashboard() {
 
     const parseFile = (): Promise<UploadedQuestion[]> => {
       return new Promise((resolve, reject) => {
-        if (file.type === 'application/json' || file.name.endsWith('.json')) {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            try {
-              const data = JSON.parse(e.target?.result as string);
-              resolve(Array.isArray(data) ? data : [data]);
-            } catch (err) {
-              reject(new Error("Invalid JSON format."));
-            }
-          };
-          reader.readAsText(file);
-        } else {
-          Papa.parse(file, {
-            header: true,
-            skipEmptyLines: true,
-            complete: (results) => resolve(results.data as UploadedQuestion[]),
-            error: (err) => reject(err),
-          });
-        }
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => resolve(results.data as UploadedQuestion[]),
+          error: (err) => reject(err),
+        });
       });
     };
 
@@ -120,24 +118,10 @@ export default function AdminDashboard() {
       const validQuestions = questions.filter(validateQuestion);
 
       if (validQuestions.length === 0) {
-        throw new Error("No valid questions found. Check your column headers: question, optionA, optionB, optionC, optionD, answer.");
+        throw new Error("No valid questions found. Headers should be: question, optionA, optionB, optionC, optionD, answer");
       }
 
-      // Automatically de-duplicate within the uploaded file
-      const uniqueToUpload: UploadedQuestion[] = [];
-      const seenInBatch = new Set<string>();
-      
-      for (const q of validQuestions) {
-        const key = q.question.trim().toLowerCase();
-        if (!seenInBatch.has(key)) {
-          seenInBatch.add(key);
-          uniqueToUpload.push(q);
-        }
-      }
-
-      const duplicateCount = validQuestions.length - uniqueToUpload.length;
-
-      // If Replace Mode, delete existing first
+      // If Replace Mode, delete existing (limited to batch safety)
       if (uploadMode === 'replace') {
         const qSnap = await getDocs(query(collection(firestore, collectionName), limit(500)));
         const batch = writeBatch(firestore);
@@ -145,10 +129,10 @@ export default function AdminDashboard() {
         await batch.commit();
       }
 
-      // Upload in batches of 500
-      const batchSize = 500;
-      for (let i = 0; i < uniqueToUpload.length; i += batchSize) {
-        const chunk = uniqueToUpload.slice(i, i + batchSize);
+      // Upload in batches
+      const batchSize = 100;
+      for (let i = 0; i < validQuestions.length; i += batchSize) {
+        const chunk = validQuestions.slice(i, i + batchSize);
         const batch = writeBatch(firestore);
         
         chunk.forEach((q) => {
@@ -161,7 +145,10 @@ export default function AdminDashboard() {
             optionB: q.optionB.trim(),
             optionC: q.optionC.trim(),
             optionD: q.optionD.trim(),
+            options: [q.optionA.trim(), q.optionB.trim(), q.optionC.trim(), q.optionD.trim()],
+            correctAnswer: q[`option${q.answer.trim().toUpperCase()}` as keyof UploadedQuestion] || q.optionA, // Fallback
             correctOption: q.answer.trim().toUpperCase(),
+            explanation: q.explanation?.trim() || "No explanation provided.",
             difficultyLevel: 'Medium',
             creationDate: new Date().toISOString(),
             isGenerated: false
@@ -169,12 +156,12 @@ export default function AdminDashboard() {
         });
 
         await batch.commit();
-        setUploadProgress(Math.round(((i + chunk.length) / uniqueToUpload.length) * 100));
+        setUploadProgress(Math.round(((i + chunk.length) / validQuestions.length) * 100));
       }
 
       toast({
         title: "Upload Successful",
-        description: `Successfully processed ${validQuestions.length} items. Uploaded ${uniqueToUpload.length} unique questions to ${uploadSubject.toUpperCase()}.${duplicateCount > 0 ? ` (${duplicateCount} duplicates were filtered out).` : ''}`,
+        description: `Successfully added ${validQuestions.length} questions to ${uploadSubject.toUpperCase()}.`,
       });
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err: any) {
@@ -196,34 +183,41 @@ export default function AdminDashboard() {
     }
   };
 
+  if (isUserLoading || !user || user.email !== ADMIN_EMAIL) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 md:p-8 space-y-8 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">Admin Panel</h1>
-          <p className="text-muted-foreground">Manage content and AI generator settings.</p>
+          <p className="text-muted-foreground">Admin logged in: {user.email}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" className="gap-2" onClick={() => fileInputRef.current?.click()}>
-            <Database className="w-4 h-4" /> Bulk Upload
+            <Database className="w-4 h-4" /> Bulk Upload CSV
           </Button>
           <input 
             type="file" 
             ref={fileInputRef} 
             onChange={handleFileSelect} 
             className="hidden" 
-            accept=".csv,.json"
+            accept=".csv"
           />
-          <Button className="gap-2">
-            <Plus className="w-4 h-4" /> Add Question
+          <Button className="gap-2" variant="destructive" onClick={() => auth?.signOut()}>
+            <LogOut className="w-4 h-4" /> Sign Out
           </Button>
         </div>
       </div>
 
-      <Tabs defaultValue="stats" className="space-y-6">
+      <Tabs defaultValue="data-mgmt" className="space-y-6">
         <TabsList className="bg-muted/50 p-1">
           <TabsTrigger value="stats">Overview</TabsTrigger>
-          <TabsTrigger value="questions">Questions</TabsTrigger>
           <TabsTrigger value="data-mgmt" className="gap-2">
             <Upload className="w-4 h-4" /> Bulk Data
           </TabsTrigger>
@@ -279,79 +273,6 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
           </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
-                <CardDescription>Real-time performance of test takers.</CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-6">Student</TableHead>
-                      <TableHead>Test</TableHead>
-                      <TableHead>Score</TableHead>
-                      <TableHead className="text-right pr-6">Time</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <TableRow key={i}>
-                        <TableCell className="pl-6 font-medium">Student #{4280 + i}</TableCell>
-                        <TableCell>General Knowledge</TableCell>
-                        <TableCell>
-                          <span className="text-green-600 font-bold">18/20</span>
-                        </TableCell>
-                        <TableCell className="text-right pr-6 text-muted-foreground text-xs">
-                          {i * 2}m ago
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Button className="w-full justify-start gap-2" variant="outline">
-                  <FileText className="w-4 h-4" /> Download Report
-                </Button>
-                <Button className="w-full justify-start gap-2" variant="outline">
-                  <Users className="w-4 h-4" /> Message Students
-                </Button>
-                <Button className="w-full justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50" variant="outline">
-                  <Trash2 className="w-4 h-4" /> Clear Cache
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="questions">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Manage Questions</CardTitle>
-                <CardDescription>Browse and edit questions from the database.</CardDescription>
-              </div>
-              <div className="relative w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input placeholder="Search questions..." className="pl-9 h-9" />
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="p-12 text-center">
-                <Database className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-                <p className="text-muted-foreground">Select a subject in the Bulk Data tab to view and manage collection specific questions.</p>
-              </div>
-            </CardContent>
-          </Card>
         </TabsContent>
 
         <TabsContent value="data-mgmt">
@@ -360,7 +281,7 @@ export default function AdminDashboard() {
               <CardHeader>
                 <CardTitle>Bulk Upload Questions</CardTitle>
                 <CardDescription>
-                  Upload questions via CSV or JSON. Support for GK, Hindi, Math, and Reasoning.
+                  Upload questions via CSV. Support for GK, Hindi, Math, and Reasoning.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -386,7 +307,7 @@ export default function AdminDashboard() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="append">Append (Add to existing)</SelectItem>
-                        <SelectItem value="replace">Replace (Delete existing first)</SelectItem>
+                        <SelectItem value="replace">Replace (Delete first 500)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -394,8 +315,9 @@ export default function AdminDashboard() {
 
                 <div 
                   className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all ${
-                    isUploading ? 'bg-muted border-primary/20' : 'hover:border-primary/50'
+                    isUploading ? 'bg-muted border-primary/20' : 'hover:border-primary/50 cursor-pointer'
                   }`}
+                  onClick={() => !isUploading && fileInputRef.current?.click()}
                 >
                   {isUploading ? (
                     <div className="space-y-4">
@@ -416,12 +338,9 @@ export default function AdminDashboard() {
                         <Upload className="w-8 h-8 text-primary" />
                       </div>
                       <div className="space-y-1">
-                        <p className="font-bold text-lg">Click to select file</p>
-                        <p className="text-sm text-muted-foreground">Supported formats: .csv, .json</p>
+                        <p className="font-bold text-lg">Click to select CSV file</p>
+                        <p className="text-sm text-muted-foreground">Headers: question, optionA, optionB, optionC, optionD, answer, explanation</p>
                       </div>
-                      <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-                        Choose File
-                      </Button>
                     </div>
                   )}
                 </div>
@@ -433,7 +352,7 @@ export default function AdminDashboard() {
                     <code className="bg-white px-2 py-1 rounded block w-fit">
                       question, optionA, optionB, optionC, optionD, answer
                     </code>
-                    <p>Note: "answer" must be A, B, C, or D.</p>
+                    <p>Note: "answer" must be A, B, C, or D. These will be automatically mapped to the full text of the option.</p>
                   </div>
                 </div>
               </CardContent>
@@ -450,159 +369,39 @@ export default function AdminDashboard() {
                 <CardContent className="space-y-4 text-sm">
                   <div className="flex gap-3">
                     <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
-                    <p className="text-muted-foreground">Files are validated before upload starts.</p>
+                    <p className="text-muted-foreground">Uploaded questions are instantly available in mock tests.</p>
                   </div>
                   <div className="flex gap-3">
                     <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
-                    <p className="text-muted-foreground">"Replace" mode deletes the first 500 questions found.</p>
-                  </div>
-                  <div className="flex gap-3">
-                    <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
-                    <p className="text-muted-foreground">Duplicate questions in the file are automatically filtered.</p>
+                    <p className="text-muted-foreground">The system will use your uploaded questions before generating AI ones.</p>
                   </div>
                 </CardContent>
               </Card>
-
-              <div className="p-4 bg-slate-900 rounded-2xl text-white space-y-4">
-                <div className="flex items-center gap-2">
-                  <Database className="w-5 h-5 text-primary" />
-                  <span className="font-bold">Storage Stats</span>
-                </div>
-                <div className="space-y-2 text-xs">
-                  <div className="flex justify-between border-b border-white/10 pb-2">
-                    <span className="text-slate-400">GK Questions</span>
-                    <span className="font-mono">1.2k</span>
-                  </div>
-                  <div className="flex justify-between border-b border-white/10 pb-2">
-                    <span className="text-slate-400">Hindi Questions</span>
-                    <span className="font-mono">840</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Total Records</span>
-                    <span className="text-primary font-bold">4.8k</span>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </TabsContent>
 
         <TabsContent value="ai-settings">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="md:col-span-2 space-y-6">
-              <Card>
-                <CardHeader>
-                  <div className="flex items-center gap-2 text-primary mb-1">
-                    <Sparkles className="w-5 h-5" />
-                    <span className="text-sm font-bold uppercase tracking-wider">AI Configuration</span>
-                  </div>
-                  <CardTitle>Question Generator Settings</CardTitle>
-                  <CardDescription>
-                    Configure how AI generates new questions for students in real-time.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="flex items-center justify-between p-4 bg-primary/5 rounded-xl border border-primary/10">
-                    <div className="space-y-0.5">
-                      <Label className="text-base">Enable AI Generation</Label>
-                      <p className="text-sm text-muted-foreground">
-                        When enabled, tests will feature unique AI-generated questions.
-                      </p>
-                    </div>
-                    <Switch 
-                      checked={useAI} 
-                      onCheckedChange={setUseAI}
-                    />
-                  </div>
-
-                  <div className="space-y-4 pt-4 border-t">
-                    <div className="space-y-2">
-                      <Label>AI Service Provider</Label>
-                      <Select defaultValue="google">
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select Provider" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="google">Google Gemini API (via Genkit)</SelectItem>
-                          <SelectItem value="openai" disabled>OpenAI GPT-4 (Coming Soon)</SelectItem>
-                          <SelectItem value="anthropic" disabled>Claude 3 (Coming Soon)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>API Key</Label>
-                      <div className="flex gap-2">
-                        <Input 
-                          type="password" 
-                          value={apiKey} 
-                          onChange={(e) => setApiKey(e.target.value)}
-                          placeholder="Enter your API key"
-                        />
-                        <Button variant="outline">Verify</Button>
-                      </div>
-                      <p className="text-[10px] text-muted-foreground">
-                        Recommended: Set this in your .env file for security.
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label>Questions Per Test</Label>
-                        <Select value={questionCount} onValueChange={setQuestionCount}>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="5">5 Questions</SelectItem>
-                            <SelectItem value="10">10 Questions</SelectItem>
-                            <SelectItem value="15">15 Questions</SelectItem>
-                            <SelectItem value="20">20 Questions</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Target Exams</Label>
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          <span className="bg-slate-100 px-2 py-1 rounded text-[10px] font-bold">SSC</span>
-                          <span className="bg-slate-100 px-2 py-1 rounded text-[10px] font-bold">RAILWAY</span>
-                          <span className="bg-slate-100 px-2 py-1 rounded text-[10px] font-bold">UP POLICE</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <Button className="w-full gap-2 mt-4" onClick={handleSaveSettings}>
-                      <Save className="w-4 h-4" /> Save AI Configuration
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="space-y-6">
-              <Card className="bg-primary/5 border-primary/20">
-                <CardHeader>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-primary" />
-                    System Status
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">AI Engine</span>
-                    <span className="text-green-600 font-bold flex items-center gap-1">
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                      Connected
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">API Latency</span>
-                    <span className="font-mono">1.2s</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>AI Control Panel</CardTitle>
+              <CardDescription>Toggle real-time AI generation of new questions.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between p-4 bg-primary/5 rounded-xl border border-primary/10">
+                <div className="space-y-0.5">
+                  <Label className="text-base">Enable Background AI Refilling</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Automatically generate new unique questions when user pool runs low.
+                  </p>
+                </div>
+                <Switch 
+                  checked={useAI} 
+                  onCheckedChange={setUseAI}
+                />
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

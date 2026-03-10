@@ -1,20 +1,29 @@
+
 "use client"
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Trophy, User, BookOpen, Settings, LayoutDashboard } from 'lucide-react';
+import { Home, Trophy, User, BookOpen, LayoutDashboard } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase';
+
+const ADMIN_EMAIL = 'admin@gmail.com';
 
 export function SidebarDesktop() {
   const pathname = usePathname();
+  const { user } = useUser();
 
   const navItems = [
     { label: 'Home', icon: Home, href: '/' },
     { label: 'Mock Tests', icon: BookOpen, href: '/subjects' },
     { label: 'Leaderboard', icon: Trophy, href: '/leaderboard' },
     { label: 'Profile', icon: User, href: '/profile' },
-    { label: 'Admin Panel', icon: LayoutDashboard, href: '/admin' },
   ];
+
+  // Add Admin Panel link only if user is admin
+  if (user?.email === ADMIN_EMAIL) {
+    navItems.push({ label: 'Admin Panel', icon: LayoutDashboard, href: '/admin' });
+  }
 
   if (pathname.includes('/test/')) return null;
 
@@ -49,7 +58,7 @@ export function SidebarDesktop() {
       <div className="p-4 border-t">
         <div className="bg-muted/50 rounded-xl p-4">
           <p className="text-xs text-muted-foreground mb-1">Signed in as</p>
-          <p className="text-sm font-semibold truncate">Student #4281</p>
+          <p className="text-sm font-semibold truncate">{user?.email || 'Guest'}</p>
         </div>
       </div>
     </aside>
