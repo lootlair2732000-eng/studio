@@ -52,8 +52,21 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           subject?.name || 'General Knowledge'
         );
         
+        if (fetchedQuestions.length === 0) {
+          toast({
+            variant: "destructive",
+            title: "कोई प्रश्न नहीं मिला",
+            description: "डेटाबेस में कोई प्रश्न उपलब्ध नहीं है।"
+          });
+          router.push('/subjects');
+          return;
+        }
+
         if (fetchedQuestions.length < 20) {
-          throw new Error("Insufficient questions available");
+          toast({
+            title: "सीमित प्रश्न",
+            description: `डेटाबेस में केवल ${fetchedQuestions.length} प्रश्न उपलब्ध हैं।`
+          });
         }
         
         setQuestions(fetchedQuestions);
@@ -63,7 +76,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         toast({
           variant: "destructive",
           title: "टेस्ट शुरू नहीं हो सका",
-          description: "पर्याप्त प्रश्न उपलब्ध नहीं हैं। कृपया दोबारा प्रयास करें।"
+          description: "डेटाबेस लोड करने में समस्या आई।"
         });
         router.push('/subjects');
       } finally {
@@ -137,7 +150,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-slate-800">नया मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            AI आपके लिए 20 यूनीक और कठिन प्रश्न चुन रहा है...
+            आपके लिए 20 यूनीक और उच्च-गुणवत्ता वाले प्रश्न चुने जा रहे हैं...
           </p>
         </div>
       </div>
