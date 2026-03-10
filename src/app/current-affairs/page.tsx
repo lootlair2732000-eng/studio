@@ -6,7 +6,7 @@ import {
   Newspaper, Calendar, ArrowRight, Sparkles, 
   Search, BookOpen, Share2, Bookmark, Flame
 } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
