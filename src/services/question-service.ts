@@ -91,9 +91,11 @@ export async function getMockTestQuestions(
   const collectionName = SUBJECT_COLLECTION_MAP[subjectId];
   if (!collectionName && subjectId !== 'current-affairs') throw new Error(`Invalid subject ID: ${subjectId}`);
 
-  // Special handling for Current Affairs (can use mock data for now)
+  // Special handling for Current Affairs
   if (subjectId === 'current-affairs') {
-    return MOCK_QUESTIONS.filter(q => q.subjectId === 'current-affairs').slice(0, 20);
+    const caPool = MOCK_QUESTIONS.filter(q => q.subjectId === 'current-affairs');
+    // For CA, if bank is small, just shuffle and return what we have (min of bank or 20)
+    return caPool.sort(() => 0.5 - Math.random()).slice(0, Math.min(caPool.length, QUESTIONS_PER_TEST));
   }
 
   // 1. Fetch History
@@ -112,22 +114,25 @@ export async function getMockTestQuestions(
     }
   }
 
-  // 2. Fetch Pool
-  const questionsRef = collection(db, collectionName!);
-  const questionsSnap = await getDocs(query(questionsRef, limit(1000))); 
-  const dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
-  const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+  // 2. Fetch Pool from DB
+  let dbQuestions: Question[] = [];
+  if (collectionName) {
+    const questionsRef = collection(db, collectionName);
+    const questionsSnap = await getDocs(query(questionsRef, limit(1000))); 
+    dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
+  }
   
-  // Combine and deduplicate
+  // 3. Combine with static pool
+  const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
   const totalPoolMap = new Map();
   [...staticPool, ...dbQuestions].forEach(q => totalPoolMap.set(q.id, q));
   const finalPool = Array.from(totalPoolMap.values());
 
-  // 3. Filter Unseen
+  // 4. Filter Unseen
   let availableUnseen = finalPool.filter(q => !seenIds.has(q.id));
 
-  // 4. Force Reset if not enough unseen questions
-  if (availableUnseen.length < QUESTIONS_PER_TEST) {
+  // 5. Force Reset if not enough unseen questions available in the total known pool
+  if (availableUnseen.length < QUESTIONS_PER_TEST && finalPool.length >= QUESTIONS_PER_TEST) {
     console.log(`Resetting history for ${subjectId} as pool is exhausted.`);
     if (userId && historySnap) {
       const batch = writeBatch(db);
@@ -140,27 +145,34 @@ export async function getMockTestQuestions(
     availableUnseen = finalPool;
   }
 
-  // 5. Background growth trigger
-  if (availableUnseen.length < REFILL_THRESHOLD && finalPool.length < 5000) {
+  // 6. Background growth trigger
+  if (availableUnseen.length < REFILL_THRESHOLD && finalPool.length < 5000 && collectionName) {
      generateNewQuestions(subjectId, subjectName, 30).then(newBatch => {
-       if (newBatch.length > 0) saveQuestionsToDb(db, collectionName!, subjectId, newBatch);
+       if (newBatch.length > 0) saveQuestionsToDb(db, collectionName, subjectId, newBatch);
      });
   }
 
-  // 6. Selection (Guarantee 20)
+  // 7. Selection
   const shuffled = [...availableUnseen].sort(() => 0.5 - Math.random());
-  const selected = shuffled.slice(0, QUESTIONS_PER_TEST);
+  let selected = shuffled.slice(0, QUESTIONS_PER_TEST);
 
-  // If even after reset we don't have 20 (e.g. brand new subject), generate emergency
+  // 8. Emergency: If even after everything we don't have 20, we MUST fulfill the count
   if (selected.length < QUESTIONS_PER_TEST) {
-    const emergency = await generateNewQuestions(subjectId, subjectName, QUESTIONS_PER_TEST);
-    if (emergency.length > 0) {
-      await saveQuestionsToDb(db, collectionName!, subjectId, emergency);
-      return emergency.slice(0, QUESTIONS_PER_TEST);
+    // Try to get 20 regardless of history as a absolute last resort
+    const fallbackPool = finalPool.sort(() => 0.5 - Math.random());
+    selected = fallbackPool.slice(0, QUESTIONS_PER_TEST);
+    
+    // If we STILL don't have 20, attempt a blocking AI generation (only once)
+    if (selected.length < QUESTIONS_PER_TEST) {
+      const emergency = await generateNewQuestions(subjectId, subjectName, QUESTIONS_PER_TEST);
+      if (emergency.length > 0) {
+        if (collectionName) saveQuestionsToDb(db, collectionName, subjectId, emergency);
+        return emergency.slice(0, QUESTIONS_PER_TEST);
+      }
     }
   }
 
-  // 7. Track History (Non-blocking)
+  // 9. Track History (Non-blocking)
   if (userId) {
     selected.forEach(q => {
       addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
