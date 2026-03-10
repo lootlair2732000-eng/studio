@@ -15,12 +15,13 @@ import {
   getDoc,
   deleteDoc
 } from 'firebase/firestore';
-import { generateQuestions } from '@/ai/flows/generate-questions-flow';
-import { Question } from '@/lib/mock-data';
+import { generateQuestions, GenerateQuestionsOutput } from '@/ai/flows/generate-questions-flow';
+import { Question, MOCK_QUESTIONS } from '@/lib/mock-data';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const QUESTIONS_PER_TEST = 20;
-const REFILL_THRESHOLD = 40; // Generate more if unused pool is below this
+const REFILL_THRESHOLD = 40; 
+const MAX_AI_RETRIES = 3;
 
 /** 
  * Maps subject IDs to their respective Firestore collection names.
@@ -33,8 +34,27 @@ const SUBJECT_COLLECTION_MAP: Record<string, string> = {
 };
 
 /**
+ * Helper to retry AI generation with exponential backoff or simple delay.
+ */
+async function generateQuestionsWithRetry(input: any, retries = MAX_AI_RETRIES): Promise<GenerateQuestionsOutput | null> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const result = await generateQuestions(input);
+      if (result && result.questions && result.questions.length > 0) {
+        return result;
+      }
+    } catch (err) {
+      console.warn(`AI Generation attempt ${i + 1} failed:`, err);
+      if (i === retries - 1) throw err;
+      // Wait a bit before retrying (1s, 2s, 3s...)
+      await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+    }
+  }
+  return null;
+}
+
+/**
  * Fetches 20 unique questions for a specific subject, ensuring no repetition for the user.
- * Once all questions in a subject are seen, the history is reset for that user/subject.
  */
 export async function getMockTestQuestions(
   db: Firestore, 
@@ -45,38 +65,23 @@ export async function getMockTestQuestions(
   const collectionName = SUBJECT_COLLECTION_MAP[subjectId];
   if (!collectionName) throw new Error(`Invalid subject ID: ${subjectId}`);
 
-  // 1. Get user's seen question history for this specific subject
+  // 1. Get user's seen question history
   const historyRef = collection(db, 'users', userId, 'questionHistory');
   const historyQuery = query(historyRef, where('subjectId', '==', subjectId));
   const historySnap = await getDocs(historyQuery);
   const seenIds = new Set(historySnap.docs.map(doc => doc.data().questionId));
 
-  // 2. Fetch available questions for this subject
-  // Note: For extreme scalability, we fetch a limited pool (e.g. 1000) to filter client-side.
+  // 2. Fetch available questions from Firestore
   const questionsRef = collection(db, collectionName);
   const questionsSnap = await getDocs(query(questionsRef, limit(1000)));
+  const dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
   
-  const allQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
-  let availableQuestions = allQuestions.filter(q => !seenIds.has(q.id));
+  let availableQuestions = dbQuestions.filter(q => !seenIds.has(q.id));
 
-  // 3. Handle Pool Depletion: If user has seen everything, reset history
-  if (availableQuestions.length === 0 && allQuestions.length > 0) {
-    console.log(`User has seen all ${allQuestions.length} questions in ${subjectName}. Resetting history...`);
-    
-    // Batch delete history for this subject
-    const batch = writeBatch(db);
-    historySnap.docs.forEach(histDoc => batch.delete(histDoc.ref));
-    await batch.commit();
-    
-    // Now all questions are available again
-    availableQuestions = allQuestions;
-  }
-
-  // 4. Trigger AI Refill if the pool is dangerously low (to keep the bank growing)
-  if (availableQuestions.length < REFILL_THRESHOLD) {
-    console.log(`Unused pool low (${availableQuestions.length}). Triggering AI background refill...`);
-    // We initiate generation but don't strictly await it if we already have enough for this test
-    generateQuestions({
+  // 3. AI Refill Logic: If pool is low, try to refill in background (non-blocking for this test if we have enough)
+  if (dbQuestions.length < 50 || availableQuestions.length < REFILL_THRESHOLD) {
+    console.log("Pool low, attempting AI refill...");
+    generateQuestionsWithRetry({
       subject: subjectName,
       subjectId: subjectId,
       count: 20,
@@ -94,45 +99,66 @@ export async function getMockTestQuestions(
           });
         });
         await batch.commit();
-        console.log(`Refilled ${collectionName} with 20 new AI questions.`);
       }
-    }).catch(err => console.error("Background AI generation failed:", err));
+    }).catch(err => console.error("Background AI generation refill failed:", err));
   }
 
-  // 5. If we still don't have enough (e.g. brand new subject), generate immediately
+  // 4. Critical Fallback: If we don't have enough UNSEEN questions in DB
   if (availableQuestions.length < QUESTIONS_PER_TEST) {
-    const aiResult = await generateQuestions({
-      subject: subjectName,
-      subjectId: subjectId,
-      count: 20,
-      difficulty: 'medium'
-    });
-    
-    if (aiResult?.questions) {
-      const batch = writeBatch(db);
-      const newQuestions: Question[] = [];
-      aiResult.questions.forEach((q: any) => {
-        const newDocRef = doc(collection(db, collectionName));
-        const qData = {
-          ...q,
-          id: newDocRef.id,
-          creationDate: new Date().toISOString(),
-          isGenerated: true
-        };
-        batch.set(newDocRef, qData);
-        newQuestions.push(qData as Question);
+    try {
+      // Try immediate AI generation with retries
+      const aiResult = await generateQuestionsWithRetry({
+        subject: subjectName,
+        subjectId: subjectId,
+        count: 20,
+        difficulty: 'medium'
       });
-      await batch.commit();
-      availableQuestions = [...availableQuestions, ...newQuestions];
+      
+      if (aiResult?.questions) {
+        const batch = writeBatch(db);
+        const newQuestions: Question[] = [];
+        aiResult.questions.forEach((q: any) => {
+          const newDocRef = doc(collection(db, collectionName));
+          const qData = {
+            ...q,
+            id: newDocRef.id,
+            creationDate: new Date().toISOString(),
+            isGenerated: true
+          };
+          batch.set(newDocRef, qData);
+          newQuestions.push(qData as Question);
+        });
+        await batch.commit();
+        availableQuestions = [...availableQuestions, ...newQuestions];
+      }
+    } catch (aiErr) {
+      console.error("AI Generation failed after retries. Falling back to local static pool.", aiErr);
+      // Fallback to static MOCK_QUESTIONS but still respect no-repeat
+      const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId && !seenIds.has(q.id));
+      availableQuestions = [...availableQuestions, ...staticPool];
     }
   }
 
-  // 6. Pick 20 random ones from the available pool
+  // 5. Final Reset Logic: If even after AI and static fallback we don't have enough UNSEEN questions
+  if (availableQuestions.length < QUESTIONS_PER_TEST) {
+    console.log("No unique questions left. Resetting history for this subject.");
+    
+    // Clear history in DB
+    const batch = writeBatch(db);
+    historySnap.docs.forEach(histDoc => batch.delete(histDoc.ref));
+    await batch.commit();
+    
+    // Combine everything we have (DB + Static)
+    const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+    availableQuestions = [...dbQuestions, ...staticPool];
+  }
+
+  // 6. Final Pick
   const finalQuestions = availableQuestions
     .sort(() => Math.random() - 0.5)
     .slice(0, QUESTIONS_PER_TEST);
 
-  // 7. Log these as "seen" in history (non-blocking)
+  // 7. Save to history
   finalQuestions.forEach(q => {
     addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
       studentId: userId,
