@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useRef } from 'react';
@@ -69,12 +70,13 @@ export default function AdminDashboard() {
 
   const validateQuestion = (q: any): q is UploadedQuestion => {
     return (
-      typeof q.question === 'string' && q.question.length > 0 &&
+      q &&
+      typeof q.question === 'string' && q.question.trim().length > 0 &&
       typeof q.optionA === 'string' &&
       typeof q.optionB === 'string' &&
       typeof q.optionC === 'string' &&
       typeof q.optionD === 'string' &&
-      typeof q.answer === 'string' && ['A', 'B', 'C', 'D'].includes(q.answer.toUpperCase())
+      typeof q.answer === 'string' && ['A', 'B', 'C', 'D'].includes(q.answer.trim().toUpperCase())
     );
   };
 
@@ -122,20 +124,32 @@ export default function AdminDashboard() {
         throw new Error("No valid questions found. Check your column headers: question, optionA, optionB, optionC, optionD, answer.");
       }
 
+      // Automatically de-duplicate within the uploaded file
+      const uniqueToUpload: UploadedQuestion[] = [];
+      const seenInBatch = new Set<string>();
+      
+      for (const q of validQuestions) {
+        const key = q.question.trim().toLowerCase();
+        if (!seenInBatch.has(key)) {
+          seenInBatch.add(key);
+          uniqueToUpload.push(q);
+        }
+      }
+
+      const duplicateCount = validQuestions.length - uniqueToUpload.length;
+
       // If Replace Mode, delete existing first
       if (uploadMode === 'replace') {
         const qSnap = await getDocs(query(collection(firestore, collectionName), limit(500)));
         const batch = writeBatch(firestore);
         qSnap.docs.forEach((d) => batch.delete(d.ref));
         await batch.commit();
-        // Note: For large collections (>500), multiple iterations or a cloud function is better.
-        // For MVP, we handle one chunk.
       }
 
       // Upload in batches of 500
       const batchSize = 500;
-      for (let i = 0; i < validQuestions.length; i += batchSize) {
-        const chunk = validQuestions.slice(i, i + batchSize);
+      for (let i = 0; i < uniqueToUpload.length; i += batchSize) {
+        const chunk = uniqueToUpload.slice(i, i + batchSize);
         const batch = writeBatch(firestore);
         
         chunk.forEach((q) => {
@@ -143,12 +157,12 @@ export default function AdminDashboard() {
           batch.set(newDocRef, {
             id: newDocRef.id,
             subjectId: uploadSubject,
-            questionText: q.question,
-            optionA: q.optionA,
-            optionB: q.optionB,
-            optionC: q.optionC,
-            optionD: q.optionD,
-            correctOption: q.answer.toUpperCase(),
+            questionText: q.question.trim(),
+            optionA: q.optionA.trim(),
+            optionB: q.optionB.trim(),
+            optionC: q.optionC.trim(),
+            optionD: q.optionD.trim(),
+            correctOption: q.answer.trim().toUpperCase(),
             difficultyLevel: 'Medium',
             creationDate: new Date().toISOString(),
             isGenerated: false
@@ -156,12 +170,12 @@ export default function AdminDashboard() {
         });
 
         await batch.commit();
-        setUploadProgress(Math.round(((i + chunk.length) / validQuestions.length) * 100));
+        setUploadProgress(Math.round(((i + chunk.length) / uniqueToUpload.length) * 100));
       }
 
       toast({
         title: "Upload Successful",
-        description: `Successfully uploaded ${validQuestions.length} questions to ${uploadSubject.toUpperCase()}.`,
+        description: `Successfully processed ${validQuestions.length} items. Uploaded ${uniqueToUpload.length} unique questions to ${uploadSubject.toUpperCase()}.${duplicateCount > 0 ? ` (${duplicateCount} duplicates were filtered out).` : ''}`,
       });
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err: any) {
@@ -331,7 +345,7 @@ export default function AdminDashboard() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input placeholder="Search questions..." className="pl-9 h-9" />
               </div>
-            </CardHeader>
+            </Header>
             <CardContent className="p-0">
               <div className="p-12 text-center">
                 <Database className="w-12 h-12 text-slate-200 mx-auto mb-4" />
@@ -444,8 +458,8 @@ export default function AdminDashboard() {
                     <p className="text-muted-foreground">"Replace" mode deletes the first 500 questions found.</p>
                   </div>
                   <div className="flex gap-3">
-                    <XCircle className="w-4 h-4 text-red-500 shrink-0" />
-                    <p className="text-muted-foreground">Duplicate questions are not automatically removed.</p>
+                    <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+                    <p className="text-muted-foreground">Duplicate questions in the file are automatically filtered.</p>
                   </div>
                 </CardContent>
               </Card>
