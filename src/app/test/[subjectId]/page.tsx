@@ -43,8 +43,8 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
     async function initTest() {
       setIsLoading(true);
       try {
-        // If user is logged in, use the professional database-backed question service
         if (user) {
+          // Professional DB-backed unique question selection
           const fetchedQuestions = await getMockTestQuestions(
             firestore,
             user.uid,
@@ -54,14 +54,32 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           setQuestions(fetchedQuestions);
           setIsAiGenerated(fetchedQuestions.some(q => (q as any).isGenerated));
         } else {
-          // Fallback for guest mode using local pool if not logged in
-          console.log("Guest mode: Using local pool");
-          const fallbackPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-          const shuffled = [...fallbackPool].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
+          // Guest mode: Use localStorage to track seen questions locally
+          const guestHistoryKey = `guest_seen_${subjectId}`;
+          const seenIdsJson = localStorage.getItem(guestHistoryKey);
+          const seenIds = new Set<string>(seenIdsJson ? JSON.parse(seenIdsJson) : []);
+          
+          let pool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+          let available = pool.filter(q => !seenIds.has(q.id));
+          
+          if (available.length < QUESTIONS_PER_TEST && pool.length > 0) {
+            // Reset guest history if all local mock questions are seen
+            seenIds.clear();
+            available = pool;
+            localStorage.removeItem(guestHistoryKey);
+          }
+
+          const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
           
           if (shuffled.length === 0) {
             throw new Error("No questions available");
           }
+
+          // Update guest seen history
+          const updatedSeen = Array.from(seenIds);
+          shuffled.forEach(q => updatedSeen.push(q.id));
+          localStorage.setItem(guestHistoryKey, JSON.stringify(updatedSeen));
+
           setQuestions(shuffled);
         }
       } catch (error: any) {
