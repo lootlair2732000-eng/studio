@@ -55,7 +55,6 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         // STRICT Subject Filtering: Only pick questions for the selected subject
         const filtered = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
         
-        // If the subject pool is small, we still only use that pool to ensure correctness
         // Randomly pick up to 20 questions from the filtered pool
         const shuffled = [...filtered].sort(() => Math.random() - 0.5).slice(0, 20);
         
@@ -74,10 +73,15 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
       return acc + (answers[q.id] === q.correctAnswer ? 1 : 0);
     }, 0);
     
-    const questionsData = encodeURIComponent(JSON.stringify(questions));
-    const answersData = encodeURIComponent(JSON.stringify(answers));
+    // Store in sessionStorage to avoid 414 URI Too Large error
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(`test_results_${subjectId}`, JSON.stringify({
+        questions,
+        answers,
+      }));
+    }
     
-    router.push(`/test/${subjectId}/results?score=${score}&total=${questions.length}&answers=${answersData}&questions=${questionsData}`);
+    router.push(`/test/${subjectId}/results?score=${score}&total=${questions.length}`);
   }, [questions, answers, router, subjectId]);
 
   useEffect(() => {

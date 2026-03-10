@@ -31,25 +31,20 @@ export default function ResultsPage({ params }: { params: Promise<{ subjectId: s
   const [loadingExpl, setLoadingExpl] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    const questionsJson = searchParams.get('questions');
-    const answersJson = searchParams.get('answers');
-    
-    if (questionsJson) {
-      try {
-        setQuestions(JSON.parse(decodeURIComponent(questionsJson)));
-      } catch (e) {
-        console.error("Failed to parse questions", e);
+    // Retrieve data from sessionStorage instead of searchParams to avoid URI Too Large error
+    if (typeof window !== 'undefined') {
+      const storedData = sessionStorage.getItem(`test_results_${subjectId}`);
+      if (storedData) {
+        try {
+          const { questions: q, answers: a } = JSON.parse(storedData);
+          setQuestions(q);
+          setStudentAnswers(a);
+        } catch (e) {
+          console.error("Failed to parse stored results", e);
+        }
       }
     }
-    
-    if (answersJson) {
-      try {
-        setStudentAnswers(JSON.parse(decodeURIComponent(answersJson)));
-      } catch (e) {
-        console.error("Failed to parse answers", e);
-      }
-    }
-  }, [searchParams]);
+  }, [subjectId]);
 
   const percentage = Math.round((score / total) * 100);
   const subject = SUBJECTS.find(s => s.id === subjectId);
