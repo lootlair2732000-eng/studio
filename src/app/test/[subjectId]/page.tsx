@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, use, useCallback, useRef } from 'react';
@@ -10,8 +9,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { SUBJECTS, MOCK_QUESTIONS, Question } from '@/lib/mock-data';
-import { generateQuestions } from '@/ai/flows/generate-questions-flow';
+import { SUBJECTS, Question, MOCK_QUESTIONS } from '@/lib/mock-data';
+import { getMockTestQuestions } from '@/services/question-service';
+import { useFirebase, useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -21,6 +21,8 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   const { subjectId } = use(params);
   const router = useRouter();
   const { toast } = useToast();
+  const { firestore } = useFirebase();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const subject = SUBJECTS.find(s => s.id === subjectId);
   
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -31,101 +33,64 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   const [isMounted, setIsMounted] = useState(false);
   const [isAiGenerated, setIsAiGenerated] = useState(false);
 
-  // Use a ref to prevent multiple initialization calls in strict mode
   const initialized = useRef(false);
-
-  const getUsedQuestionIds = useCallback(() => {
-    if (typeof window === 'undefined') return [];
-    const stored = localStorage.getItem(`used_questions_${subjectId}`);
-    return stored ? JSON.parse(stored) : [];
-  }, [subjectId]);
-
-  const saveUsedQuestionIds = useCallback((newIds: string[]) => {
-    if (typeof window === 'undefined') return;
-    const current = getUsedQuestionIds();
-    const updated = Array.from(new Set([...current, ...newIds]));
-    localStorage.setItem(`used_questions_${subjectId}`, JSON.stringify(updated));
-  }, [subjectId, getUsedQuestionIds]);
-
-  const clearUsedQuestions = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    localStorage.removeItem(`used_questions_${subjectId}`);
-  }, [subjectId]);
 
   useEffect(() => {
     setIsMounted(true);
-    if (initialized.current) return;
+    if (initialized.current || isAuthLoading || !firestore) return;
     initialized.current = true;
 
     async function initTest() {
       setIsLoading(true);
       try {
-        const usedIds = getUsedQuestionIds();
-        
-        // 1. Try to get unused questions from local pool
-        let pool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId && !usedIds.includes(q.id));
-        
-        // 2. If pool is empty, we might have used all questions. Reset or generate fresh.
-        if (pool.length < QUESTIONS_PER_TEST) {
-          console.log("Pool exhausted or small. Generating fresh AI questions...");
-          const result = await generateQuestions({
-            subject: subject?.name || 'General Knowledge',
-            subjectId: subjectId,
-            count: QUESTIONS_PER_TEST,
-            difficulty: 'medium'
-          });
-          
-          if (result?.questions?.length > 0) {
-            setQuestions(result.questions as Question[]);
-            setIsAiGenerated(true);
-            saveUsedQuestionIds(result.questions.map(q => q.id));
-          } else {
-            throw new Error('AI failed to provide questions');
-          }
+        // If user is logged in, use the professional database-backed question service
+        if (user) {
+          const fetchedQuestions = await getMockTestQuestions(
+            firestore,
+            user.uid,
+            subjectId,
+            subject?.name || 'General Knowledge'
+          );
+          setQuestions(fetchedQuestions);
+          setIsAiGenerated(fetchedQuestions.some(q => (q as any).isGenerated));
         } else {
-          // 3. Pick 20 random ones from the local unused pool
-          const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
+          // Fallback for guest mode using local pool if not logged in
+          console.log("Guest mode: Using local pool");
+          const fallbackPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+          const shuffled = [...fallbackPool].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
+          
+          if (shuffled.length === 0) {
+            throw new Error("No questions available");
+          }
           setQuestions(shuffled);
-          setIsAiGenerated(false);
-          saveUsedQuestionIds(shuffled.map(q => q.id));
         }
       } catch (error: any) {
-        console.warn("Falling back to any available subject questions:", error.message);
-        // Emergency fallback: Just pick any 20 from this subject
-        const fallbackPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-        const shuffled = [...fallbackPool].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
-        
-        if (shuffled.length === 0) {
-            toast({
-                variant: "destructive",
-                title: "No questions found",
-                description: "Try selecting a different subject."
-            });
-            router.push('/subjects');
-            return;
-        }
-        
-        setQuestions(shuffled);
-        setIsAiGenerated(false);
+        console.error("Test initialization error:", error);
+        toast({
+          variant: "destructive",
+          title: "Error loading test",
+          description: "Could not retrieve questions. Please try again later."
+        });
+        router.push('/subjects');
       } finally {
         setIsLoading(false);
       }
     }
 
     initTest();
-  }, [subjectId, subject?.name, saveUsedQuestionIds, getUsedQuestionIds, router, toast]);
+  }, [subjectId, subject?.name, firestore, user, isAuthLoading, router, toast]);
 
   const handleFinish = useCallback(() => {
-    const score = questions.reduce((acc, q) => {
-      return acc + (answers[q.id] === q.correctAnswer ? 1 : 0);
-    }, 0);
-    
     if (typeof window !== 'undefined') {
       sessionStorage.setItem(`test_results_${subjectId}`, JSON.stringify({
         questions,
         answers,
       }));
     }
+    
+    const score = questions.reduce((acc, q) => {
+      return acc + (answers[q.id] === q.correctAnswer ? 1 : 0);
+    }, 0);
     
     router.push(`/test/${subjectId}/results?score=${score}&total=${questions.length}`);
   }, [questions, answers, router, subjectId]);
@@ -168,7 +133,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
     }
   };
 
-  if (isLoading || !isMounted) {
+  if (isLoading || !isMounted || isAuthLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center space-y-6">
         <Loader2 className="w-16 h-16 text-primary animate-spin" />
