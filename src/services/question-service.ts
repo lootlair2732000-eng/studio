@@ -1,4 +1,3 @@
-
 'use client';
 /**
  * @fileOverview Professional service for managing mock test questions.
@@ -137,8 +136,11 @@ export async function getMockTestQuestions(
   let availableUnseen = finalPool.filter(q => !seenIds.has(q.id));
 
   // 4. Handle bank exhaustion: Cycle reset
+  // If unseen count is low, we check if we need to reset or fallback
   if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.log(`Pool exhausted for ${subjectId}. Resetting history for a new cycle.`);
+    console.log(`Pool exhausted for ${subjectId}. Resetting history or falling back.`);
+    
+    // If we have history to reset, reset it
     if (userId && historySnap && !historySnap.empty) {
       try {
         const batch = writeBatch(db);
@@ -150,7 +152,8 @@ export async function getMockTestQuestions(
     } else if (typeof window !== 'undefined') {
       sessionStorage.removeItem(`guest_history_${subjectId}`);
     }
-    // After reset, everything is new again
+    
+    // After reset attempt, we use the full pool
     availableUnseen = finalPool;
   }
 
@@ -163,12 +166,16 @@ export async function getMockTestQuestions(
   }
 
   // 6. Selection (Shuffle and take 20)
+  // Ensure we have at least something to return
+  if (availableUnseen.length === 0) {
+    availableUnseen = finalPool;
+  }
+  
   const shuffled = [...availableUnseen].sort(() => 0.5 - Math.random());
-  const selected = shuffled.slice(0, QUESTIONS_PER_TEST);
+  const selected = shuffled.slice(0, Math.min(QUESTIONS_PER_TEST, shuffled.length));
 
   // 7. Track History (Non-blocking)
-  // Ensure these are marked as "seen" immediately
-  if (userId) {
+  if (userId && selected.length > 0) {
     selected.forEach(q => {
       addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
         studentId: userId,
@@ -177,15 +184,10 @@ export async function getMockTestQuestions(
         lastSeenDate: new Date().toISOString()
       });
     });
-  } else if (typeof window !== 'undefined') {
+  } else if (typeof window !== 'undefined' && selected.length > 0) {
     const currentHistory = Array.from(seenIds);
     selected.forEach(q => { if (!currentHistory.includes(q.id)) currentHistory.push(q.id); });
     sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistory.slice(-2000))); 
-  }
-
-  // Final check: if the pool is somehow totally empty (shouldn't happen with staticPool)
-  if (selected.length === 0 && finalPool.length > 0) {
-    return finalPool.sort(() => 0.5 - Math.random()).slice(0, QUESTIONS_PER_TEST);
   }
 
   return selected;
