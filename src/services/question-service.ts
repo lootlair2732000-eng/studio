@@ -3,7 +3,7 @@
 /**
  * @fileOverview Professional service for managing mock test questions.
  * Handles subject-specific question banks, user-specific history tracking,
- * and automatic AI-powered refills to ensure zero repetition.
+ * and automatic AI-powered refills with retry logic.
  */
 
 import { 
@@ -31,27 +31,35 @@ const SUBJECT_COLLECTION_MAP: Record<string, string> = {
 };
 
 /**
- * Uses Genkit AI to generate new Hindi questions for a specific subject with retry logic.
+ * Uses Genkit AI to generate new Hindi questions with automatic retries.
  */
 async function generateNewQuestions(
   subjectId: string, 
   subjectName: string, 
-  count: number
+  count: number,
+  retries = 3
 ): Promise<Question[]> {
-  try {
-    const result = await generateQuestions({
-      subject: subjectName,
-      subjectId: subjectId,
-      count: count,
-      difficulty: 'medium',
-      seed: `${Date.now()}-${Math.random().toString(36).substring(7)}`
-    });
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const result = await generateQuestions({
+        subject: subjectName,
+        subjectId: subjectId,
+        count: count,
+        difficulty: 'medium',
+        seed: `${Date.now()}-${Math.random().toString(36).substring(7)}`
+      });
 
-    return (result.questions || []) as Question[];
-  } catch (err) {
-    console.error(`AI Generation failed for ${subjectName}:`, err);
-    return [];
+      if (result.questions && result.questions.length > 0) {
+        return result.questions as Question[];
+      }
+    } catch (err) {
+      console.warn(`AI Generation attempt ${attempt + 1} failed for ${subjectName}:`, err);
+      if (attempt < retries - 1) {
+        await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1))); // Exponential backoff
+      }
+    }
   }
+  return [];
 }
 
 /**
@@ -79,18 +87,31 @@ async function saveQuestionsToDb(db: Firestore, collectionName: string, subjectI
  */
 export async function getMockTestQuestions(
   db: Firestore, 
-  userId: string, 
+  userId: string | null, 
   subjectId: string,
   subjectName: string
 ): Promise<Question[]> {
   const collectionName = SUBJECT_COLLECTION_MAP[subjectId];
   if (!collectionName) throw new Error(`Invalid subject ID: ${subjectId}`);
 
-  // 1. Fetch user's question history
-  const historyRef = collection(db, 'users', userId, 'questionHistory');
-  const historyQuery = query(historyRef, where('subjectId', '==', subjectId));
-  const historySnap = await getDocs(historyQuery);
-  const seenIds = new Set(historySnap.docs.map(doc => doc.data().questionId));
+  // 1. Get history (User-based or Session-based)
+  let seenIds = new Set<string>();
+  let historySnap: any = null;
+
+  if (userId) {
+    const historyRef = collection(db, 'users', userId, 'questionHistory');
+    const historyQuery = query(historyRef, where('subjectId', '==', subjectId));
+    historySnap = await getDocs(historyQuery);
+    seenIds = new Set(historySnap.docs.map((doc: any) => doc.data().questionId));
+  } else {
+    // Guest fallback: use session storage for current session repetition prevention
+    if (typeof window !== 'undefined') {
+      const sessionHistory = sessionStorage.getItem(`guest_history_${subjectId}`);
+      if (sessionHistory) {
+        seenIds = new Set(JSON.parse(sessionHistory));
+      }
+    }
+  }
 
   // 2. Fetch questions from DB
   const questionsRef = collection(db, collectionName);
@@ -99,63 +120,63 @@ export async function getMockTestQuestions(
   
   let availableUnseen = dbQuestions.filter(q => !seenIds.has(q.id));
 
-  // 3. Immediate Generation if pool is too small to fulfill a test (< 20)
+  // 3. AI Refill Logic
   if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.log(`Pool for ${subjectId} is low (${availableUnseen.length}). Generating more...`);
+    console.log(`Pool for ${subjectId} is low. Generating more via AI...`);
     
     const newBatch = await generateNewQuestions(subjectId, subjectName, 20);
     
     if (newBatch.length > 0) {
-      // Save to DB and wait so we can include them in this test
+      // Save to DB and wait
       await saveQuestionsToDb(db, collectionName, subjectId, newBatch);
       
-      // Re-fetch pool to include new questions
+      // Re-fetch to include new ones
       const updatedSnap = await getDocs(query(questionsRef, limit(1000)));
       const updatedDbQuestions = updatedSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
       availableUnseen = updatedDbQuestions.filter(q => !seenIds.has(q.id));
     }
-    
-    // If we still don't have enough (maybe DB was empty and AI failed), fallback to static mock data
-    if (availableUnseen.length < QUESTIONS_PER_TEST && dbQuestions.length === 0) {
-      console.warn(`Database and AI failed for ${subjectId}. Using static fallback.`);
-      const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-      availableUnseen = staticPool.filter(q => !seenIds.has(q.id));
-    }
-
-    // Ultimate loop: if even static is exhausted, reset history for this subject
-    if (availableUnseen.length < Math.min(QUESTIONS_PER_TEST, dbQuestions.length + MOCK_QUESTIONS.filter(q => q.subjectId === subjectId).length)) {
-       console.log(`Resetting history for ${subjectId} as all questions have been used.`);
-       const batch = writeBatch(db);
-       historySnap.docs.forEach(doc => batch.delete(doc.ref));
-       await batch.commit();
-       // Return fresh set from start
-       return dbQuestions.length > 0 ? dbQuestions.slice(0, QUESTIONS_PER_TEST) : MOCK_QUESTIONS.filter(q => q.subjectId === subjectId).slice(0, QUESTIONS_PER_TEST);
-    }
   }
 
-  // 4. Background Refill if pool is moderate but getting low (< 50)
-  if (availableUnseen.length < REFILL_THRESHOLD) {
-    generateNewQuestions(subjectId, subjectName, 20).then(newQuestions => {
-      if (newQuestions.length > 0) {
-        saveQuestionsToDb(db, collectionName, subjectId, newQuestions);
-      }
-    }).catch(err => console.warn("Background refill failed:", err));
+  // 4. Final Fallback to Mock Data if DB is still empty
+  if (availableUnseen.length < QUESTIONS_PER_TEST && dbQuestions.length === 0) {
+    const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+    availableUnseen = staticPool.filter(q => !seenIds.has(q.id));
   }
 
-  // 5. Random Selection of 20 questions
+  // 5. If everything is exhausted, reset history
+  if (availableUnseen.length < QUESTIONS_PER_TEST) {
+    console.log(`All questions seen for ${subjectId}. Resetting history.`);
+    if (userId && historySnap) {
+      const batch = writeBatch(db);
+      historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
+      await batch.commit();
+    } else if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(`guest_history_${subjectId}`);
+    }
+    // Return a fresh set from DB
+    availableUnseen = dbQuestions.length >= QUESTIONS_PER_TEST ? dbQuestions : MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+  }
+
+  // 6. Select 20 Random Questions
   const selected = availableUnseen
     .sort(() => Math.random() - 0.5)
     .slice(0, Math.min(QUESTIONS_PER_TEST, availableUnseen.length));
 
-  // 6. Record encounters immediately (Non-blocking)
-  selected.forEach(q => {
-    addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
-      studentId: userId,
-      questionId: q.id,
-      subjectId: subjectId,
-      lastSeenDate: new Date().toISOString()
+  // 7. Save to History
+  if (userId) {
+    selected.forEach(q => {
+      addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
+        studentId: userId,
+        questionId: q.id,
+        subjectId: subjectId,
+        lastSeenDate: new Date().toISOString()
+      });
     });
-  });
+  } else if (typeof window !== 'undefined') {
+    const newHistory = Array.from(seenIds);
+    selected.forEach(q => newHistory.push(q.id));
+    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(newHistory.slice(-200))); // keep last 200
+  }
 
   return selected;
 }

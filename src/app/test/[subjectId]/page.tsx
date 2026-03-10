@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, use, useCallback, useRef } from 'react';
@@ -9,13 +10,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { SUBJECTS, Question, MOCK_QUESTIONS } from '@/lib/mock-data';
+import { SUBJECTS, Question } from '@/lib/mock-data';
 import { getMockTestQuestions } from '@/services/question-service';
 import { useFirebase, useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-
-const QUESTIONS_PER_TEST = 20;
 
 export default function TestPage({ params }: { params: Promise<{ subjectId: string }> }) {
   const { subjectId } = use(params);
@@ -43,28 +42,25 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
     async function initTest() {
       setIsLoading(true);
       try {
-        if (user) {
-          // Robust DB-backed unique question selection with AI auto-refill
-          const fetchedQuestions = await getMockTestQuestions(
-            firestore,
-            user.uid,
-            subjectId,
-            subject?.name || 'General Knowledge'
-          );
-          setQuestions(fetchedQuestions);
-          setIsAiGenerated(fetchedQuestions.some(q => (q as any).isGenerated));
-        } else {
-          // Guest mode fallback
-          const guestPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-          const shuffled = [...guestPool].sort(() => Math.random() - 0.5).slice(0, QUESTIONS_PER_TEST);
-          setQuestions(shuffled.length > 0 ? shuffled : MOCK_QUESTIONS.slice(0, QUESTIONS_PER_TEST));
-        }
+        // Robust service-based unique question selection with AI auto-refill
+        // Works for both Auth and Guest (via internal service fallback)
+        const fetchedQuestions = await getMockTestQuestions(
+          firestore,
+          user?.uid || null,
+          subjectId,
+          subject?.name || 'General Knowledge'
+        );
+        
+        if (fetchedQuestions.length === 0) throw new Error("No questions available");
+        
+        setQuestions(fetchedQuestions);
+        setIsAiGenerated(fetchedQuestions.some(q => (q as any).isGenerated));
       } catch (error: any) {
         console.error("Test initialization error:", error);
         toast({
           variant: "destructive",
           title: "Error loading test",
-          description: "Could not retrieve unique questions. Please try again."
+          description: "Could not retrieve unique questions. Please check your connection."
         });
         router.push('/subjects');
       } finally {
@@ -138,7 +134,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-slate-800">नया और यूनीक मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            हम आपके इतिहास की जांच कर रहे हैं ताकि कोई भी प्रश्न दोहराया न जाए...
+            AI आपके लिए बिल्कुल नए और कठिन प्रश्न तैयार कर रहा है...
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A robust Genkit flow for generating unique multiple-choice questions in Hindi.
@@ -53,11 +54,12 @@ const generateQuestionsPrompt = ai.definePrompt({
     ### Instructions:
     1. Language: All content (questions, options, explanations) MUST be in Hindi.
     2. Format: Exactly 4 options per question.
-    3. Exam Type: Questions must be relevant to SSC CGL, RRB NTPC, or UP Police Constable exams.
-    4. Options: Do not include labels like 'A)', 'B)' inside the option text strings.
-    5. Accuracy: The 'correctAnswer' must be one of the 4 options exactly.
-    6. Explanations: Provide the logical reasoning or fact behind the answer in Hindi.
-    7. Diversity: Ensure no two questions are similar in this batch.
+    3. Exam Type: Questions must be highly relevant to SSC CGL, RRB NTPC, or UP Police Constable exams.
+    4. Quality: Avoid generic questions. Focus on specific facts, logical patterns, or historical events commonly tested.
+    5. Options: Do not include labels like 'A)', 'B)' inside the option text strings.
+    6. Accuracy: The 'correctAnswer' must be one of the 4 options exactly.
+    7. Explanations: Provide the logical reasoning or fact behind the answer in Hindi.
+    8. Diversity: Ensure every question in this batch covers a different sub-topic within {{{subject}}}.
 
     Return as a JSON object matching the output schema.`,
 });
