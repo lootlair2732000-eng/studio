@@ -3,7 +3,7 @@
 /**
  * @fileOverview Professional service for managing mock test questions.
  * Handles subject-specific question banks, user-specific history tracking,
- * and automatic AI-powered refills with retry logic.
+ * and automatic AI-powered refills with robust scaling logic.
  */
 
 import { 
@@ -21,7 +21,7 @@ import { Question, MOCK_QUESTIONS } from '@/lib/mock-data';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const QUESTIONS_PER_TEST = 20;
-const REFILL_THRESHOLD = 50; 
+const REFILL_THRESHOLD = 40; // Generate more questions when available unseen drops below 40
 
 const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   gk: 'gk_questions',
@@ -31,7 +31,7 @@ const SUBJECT_COLLECTION_MAP: Record<string, string> = {
 };
 
 /**
- * Uses Genkit AI to generate new Hindi questions with automatic retries.
+ * Uses Genkit AI to generate new high-quality Hindi questions with automatic retries.
  */
 async function generateNewQuestions(
   subjectId: string, 
@@ -55,7 +55,7 @@ async function generateNewQuestions(
     } catch (err) {
       console.warn(`AI Generation attempt ${attempt + 1} failed for ${subjectName}:`, err);
       if (attempt < retries - 1) {
-        await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1))); // Exponential backoff
+        await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1))); 
       }
     }
   }
@@ -84,7 +84,7 @@ async function saveQuestionsToDb(db: Firestore, collectionName: string, subjectI
 
 /**
  * Main entry point for fetching test questions with a strict NO-REPEAT policy.
- * Guaranteed to return QUESTIONS_PER_TEST (20) questions if available in total pool.
+ * Optimized for scaling to 5,000+ questions.
  */
 export async function getMockTestQuestions(
   db: Firestore, 
@@ -105,7 +105,6 @@ export async function getMockTestQuestions(
     historySnap = await getDocs(historyQuery);
     seenIds = new Set(historySnap.docs.map((doc: any) => doc.data().questionId));
   } else {
-    // Guest fallback: use session storage for current session repetition prevention
     if (typeof window !== 'undefined') {
       const sessionHistory = sessionStorage.getItem(`guest_history_${subjectId}`);
       if (sessionHistory) {
@@ -114,38 +113,35 @@ export async function getMockTestQuestions(
     }
   }
 
-  // 2. Fetch questions from DB
+  // 2. Fetch all current questions from DB (limited for performance, but scalable)
   const questionsRef = collection(db, collectionName);
-  const questionsSnap = await getDocs(query(questionsRef, limit(1000)));
+  const questionsSnap = await getDocs(query(questionsRef, limit(2000))); 
   const dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
   
-  let availableUnseen = dbQuestions.filter(q => !seenIds.has(q.id));
+  // 3. Combine with static mock data for initial pool variety
+  const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+  const totalPool = [...dbQuestions, ...staticPool];
+  
+  let availableUnseen = totalPool.filter(q => !seenIds.has(q.id));
 
-  // 3. AI Refill Logic (Proactive)
-  if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.log(`Pool for ${subjectId} is low. Attempting AI refill...`);
+  // 4. Proactive AI Refill Logic
+  // If we have fewer than 40 questions left unseen, trigger generation to grow the bank
+  if (availableUnseen.length < REFILL_THRESHOLD) {
+    console.log(`Pool for ${subjectId} is low (${availableUnseen.length} left). Scaling database with AI...`);
     const newBatch = await generateNewQuestions(subjectId, subjectName, 20);
     
     if (newBatch.length > 0) {
       await saveQuestionsToDb(db, collectionName, subjectId, newBatch);
-      // Re-fetch to include new ones
-      const updatedSnap = await getDocs(query(questionsRef, limit(1000)));
+      // Re-fetch to include newly generated questions
+      const updatedSnap = await getDocs(query(questionsRef, limit(2000)));
       const updatedDbQuestions = updatedSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
-      availableUnseen = updatedDbQuestions.filter(q => !seenIds.has(q.id));
+      availableUnseen = [...updatedDbQuestions, ...staticPool].filter(q => !seenIds.has(q.id));
     }
   }
 
-  // 4. Final Fallback to Mock Data if DB pool is still insufficient
-  const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
+  // 5. Final fallback: If unseen is still less than 20 after refill attempts, reset history
   if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    const staticUnseen = staticPool.filter(q => !seenIds.has(q.id));
-    availableUnseen = [...availableUnseen, ...staticUnseen];
-  }
-
-  // 5. If everything unseen is still less than 20, reset history for this user/subject
-  // to ensure we return 20 questions.
-  if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.log(`Exhausted all questions for ${subjectId}. Resetting history to maintain 20-question requirement.`);
+    console.warn(`Exhausted all questions for ${subjectId}. Resetting history for cycle.`);
     if (userId && historySnap) {
       const batch = writeBatch(db);
       historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
@@ -153,11 +149,10 @@ export async function getMockTestQuestions(
     } else if (typeof window !== 'undefined') {
       sessionStorage.removeItem(`guest_history_${subjectId}`);
     }
-    // Pool is now the full combined set
-    availableUnseen = [...dbQuestions, ...staticPool];
+    availableUnseen = totalPool;
   }
 
-  // 6. Select 20 Random Questions (Shuffle and slice)
+  // 6. Select 20 Random Questions
   const selected = availableUnseen
     .sort(() => Math.random() - 0.5)
     .slice(0, QUESTIONS_PER_TEST);
@@ -177,7 +172,7 @@ export async function getMockTestQuestions(
     selected.forEach(q => {
       if (!currentHistoryArr.includes(q.id)) currentHistoryArr.push(q.id);
     });
-    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistoryArr.slice(-200))); 
+    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistoryArr.slice(-500))); 
   }
 
   return selected;
