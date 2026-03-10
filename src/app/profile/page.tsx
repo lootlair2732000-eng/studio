@@ -3,16 +3,17 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, LogIn, Mail, Lock, ShieldCheck, Award, History, LogOut, Info, Loader2 } from 'lucide-react';
+import { User, LogIn, Mail, Lock, ShieldCheck, Award, History, LogOut, Info, Loader2, UserPlus } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, useUser } from '@/firebase';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 
 const ADMIN_EMAIL = 'admin@gmail.com';
 
@@ -28,29 +29,35 @@ export default function ProfilePage() {
   useEffect(() => {
     if (user?.email === ADMIN_EMAIL) {
       toast({
-        title: "Admin Detected",
-        description: "Redirecting to Admin Panel...",
+        title: "Admin Access Granted",
+        description: "Redirecting to Admin Dashboard...",
       });
       router.push('/admin');
     }
   }, [user, router, toast]);
 
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAuth = async (type: 'signin' | 'signup') => {
     if (!auth) return;
     setIsLoading(true);
     
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      toast({
-        title: "Welcome back!",
-        description: `Successfully signed in as ${email}`,
-      });
+      if (type === 'signin') {
+        await signInWithEmailAndPassword(auth, email, password);
+        toast({ title: "Welcome back!", description: `Signed in as ${email}` });
+      } else {
+        await createUserWithEmailAndPassword(auth, email, password);
+        toast({ title: "Account Created!", description: `Welcome to Smart Mock Test, ${email}` });
+      }
     } catch (err: any) {
+      let msg = "Authentication failed.";
+      if (err.code === 'auth/invalid-credential') msg = "Incorrect email or password.";
+      if (err.code === 'auth/email-already-in-use') msg = "This email is already registered.";
+      if (err.code === 'auth/weak-password') msg = "Password should be at least 6 characters.";
+      
       toast({
         variant: "destructive",
-        title: "Sign-In Failed",
-        description: err.message || "Please check your credentials.",
+        title: type === 'signin' ? "Sign-In Failed" : "Sign-Up Failed",
+        description: msg,
       });
     } finally {
       setIsLoading(false);
@@ -80,55 +87,80 @@ export default function ProfilePage() {
         <Card className="max-w-md w-full shadow-2xl border-none rounded-3xl overflow-hidden">
           <div className="bg-primary p-8 text-white text-center space-y-2">
             <div className="bg-white/20 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
-              <LogIn className="w-8 h-8" />
+              <User className="w-8 h-8" />
             </div>
             <h1 className="text-2xl font-bold">Smart Mock Test</h1>
-            <p className="text-primary-foreground/70">Sign in to track your progress</p>
+            <p className="text-primary-foreground/70">Join our learning community</p>
           </div>
-          <CardContent className="p-8 pt-10">
-            <form onSubmit={handleSignIn} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email Address</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                  <Input 
-                    id="email" 
-                    type="email"
-                    placeholder="student@example.com" 
-                    className="pl-10" 
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
+          
+          <CardContent className="p-8 pt-6">
+            <Tabs defaultValue="signin" className="space-y-6">
+              <TabsList className="grid grid-cols-2 w-full rounded-xl h-12">
+                <TabsTrigger value="signin" className="rounded-lg font-bold">Sign In</TabsTrigger>
+                <TabsTrigger value="signup" className="rounded-lg font-bold">Sign Up</TabsTrigger>
+              </TabsList>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email Address</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                    <Input 
+                      id="email" 
+                      type="email"
+                      placeholder="name@example.com" 
+                      className="pl-10 h-11" 
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                    <Input 
+                      id="password" 
+                      type="password" 
+                      placeholder="••••••••" 
+                      className="pl-10 h-11" 
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                  <Input 
-                    id="password" 
-                    type="password" 
-                    placeholder="••••••••" 
-                    className="pl-10" 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-              <Button type="submit" className="w-full h-12 text-lg rounded-xl shadow-lg" disabled={isLoading}>
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Sign In"}
-              </Button>
-            </form>
+
+              <TabsContent value="signin">
+                <Button 
+                  className="w-full h-12 text-lg rounded-xl shadow-lg gap-2" 
+                  onClick={() => handleAuth('signin')}
+                  disabled={isLoading}
+                >
+                  {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogIn className="w-5 h-5" />}
+                  Sign In
+                </Button>
+              </TabsContent>
+
+              <TabsContent value="signup">
+                <Button 
+                  className="w-full h-12 text-lg rounded-xl shadow-lg gap-2" 
+                  onClick={() => handleAuth('signup')}
+                  disabled={isLoading}
+                >
+                  {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <UserPlus className="w-5 h-5" />}
+                  Create Account
+                </Button>
+              </TabsContent>
+            </Tabs>
           </CardContent>
+
           <CardFooter className="bg-slate-50 p-6 flex flex-col gap-4 border-t">
             <div className="flex items-start gap-3 bg-amber-50 p-4 rounded-xl border border-amber-100 w-full">
               <Info className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
               <div className="text-xs text-amber-700 leading-relaxed">
-                <p className="font-bold mb-1">Admin Access:</p>
-                <p>Login with <span className="font-mono bg-white px-1 rounded">{ADMIN_EMAIL}</span> to access the management panel.</p>
-                <p className="mt-1 opacity-70 italic">Note: Password should be created in Firebase Console.</p>
+                <p className="font-bold mb-1">Important:</p>
+                <p>To access the Admin Panel, sign up or sign in with <span className="font-mono bg-white px-1 rounded">{ADMIN_EMAIL}</span>.</p>
               </div>
             </div>
           </CardFooter>
