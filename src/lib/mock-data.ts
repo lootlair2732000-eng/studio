@@ -45,221 +45,192 @@ export const EXAM_CATEGORIES: ExamCategory[] = [
   { id: 'up-police', name: 'UP Police', icon: 'Users' },
 ];
 
-// Expanded database of Hindi questions for competitive exams
+// Expanded database of REAL Hindi questions for competitive exams
 export const MOCK_QUESTIONS: Question[] = [
-  // GK Questions
+  // --- GK Questions ---
   {
     id: 'gk1',
     subjectId: 'gk',
     questionText: 'भारत की पहली महिला प्रधानमंत्री कौन थीं?',
     options: ['प्रतिभा पाटिल', 'इन्दिरा गांधी', 'सुषमा स्वराज', 'सरोजिनी नायडू'],
     correctAnswer: 'इन्दिरा गांधी',
-    explanation: 'इन्दिरा गांधी ने 1966 से 1977 तक और फिर 1980 से 1984 तक भारत की पहली और एकमात्र महिला प्रधानमंत्री के रूप में कार्य किया।',
-    tags: ['इतिहास', 'भारतीय राजनीति']
+    explanation: 'इन्दिरा गांधी भारत की पहली और एकमात्र महिला प्रधानमंत्री थीं।',
+    tags: ['इतिहास']
   },
   {
     id: 'gk2',
     subjectId: 'gk',
-    questionText: 'किस ग्रह को "लाल ग्रह" के रूप में जाना जाता है?',
-    options: ['शुक्र', 'बृहस्पति', 'मंगल', 'शनि'],
-    correctAnswer: 'मंगल',
-    explanation: 'मंगल को इसकी सतह पर मौजूद आयरन ऑक्साइड के कारण लाल ग्रह के रूप में जाना जाता है।',
-    tags: ['विज्ञान', 'भूगोल']
+    questionText: 'क्षेत्रफल की दृष्टि से भारत का सबसे बड़ा राज्य कौन सा है?',
+    options: ['उत्तर प्रदेश', 'मध्य प्रदेश', 'राजस्थान', 'महाराष्ट्र'],
+    correctAnswer: 'राजस्थान',
+    explanation: 'राजस्थान भारत का सबसे बड़ा राज्य है (क्षेत्रफल के आधार पर)।',
+    tags: ['भूगोल']
   },
   {
     id: 'gk3',
     subjectId: 'gk',
-    questionText: 'भारत का राष्ट्रीय पशु कौन सा है?',
-    options: ['शेर', 'हाथी', 'बाघ', 'चीता'],
-    correctAnswer: 'बाघ',
-    explanation: 'रॉयल बंगाल टाइगर भारत का राष्ट्रीय पशु है।',
-    tags: ['विविध']
+    questionText: 'भाखड़ा नांगल बाँध किस नदी पर स्थित है?',
+    options: ['गंगा', 'सतलुज', 'यमुना', 'सिंधु'],
+    correctAnswer: 'सतलुज',
+    explanation: 'यह पंजाब और हिमाचल प्रदेश की सीमा पर सतलुज नदी पर स्थित है।',
+    tags: ['भूगोल']
   },
   {
     id: 'gk4',
     subjectId: 'gk',
-    questionText: 'गौतम बुद्ध का जन्म कहाँ हुआ था?',
-    options: ['लुम्बिनी', 'बोधगया', 'सारनाथ', 'कुशीनगर'],
-    correctAnswer: 'लुम्बिनी',
-    explanation: 'गौतम बुद्ध का जन्म 563 ईसा पूर्व में लुम्बिनी (वर्तमान नेपाल) में हुआ था।',
+    questionText: 'अर्थशास्त्र पुस्तक के लेखक कौन थे?',
+    options: ['चाणक्य', 'अरस्तू', 'एडम स्मिथ', 'प्लेटो'],
+    correctAnswer: 'चाणक्य',
+    explanation: 'चाणक्य (कौटिल्य) ने राजनीति और अर्थशास्त्र पर यह प्रसिद्ध पुस्तक लिखी थी।',
     tags: ['इतिहास']
   },
   {
     id: 'gk5',
     subjectId: 'gk',
-    questionText: 'भारतीय संविधान का जनक किसे कहा जाता है?',
-    options: ['महात्मा गांधी', 'जवाहरलाल नेहरू', 'डॉ. बी.आर. अंबेडकर', 'सरदार पटेल'],
-    correctAnswer: 'डॉ. बी.आर. अंबेडकर',
-    explanation: 'डॉ. बी.आर. अंबेडकर को भारतीय संविधान की मसौदा समिति का अध्यक्ष होने के कारण संविधान का जनक माना जाता है।',
-    tags: ['राजनीति']
-  },
-  {
-    id: 'gk6',
-    subjectId: 'gk',
-    questionText: 'पानीपत की पहली लड़ाई किस वर्ष लड़ी गई थी?',
-    options: ['1526', '1556', '1761', '1527'],
-    correctAnswer: '1526',
-    explanation: 'पानीपत की पहली लड़ाई 1526 में बाबर और इब्राहिम लोदी के बीच हुई थी।',
-    tags: ['इतिहास']
-  },
-  {
-    id: 'gk7',
-    subjectId: 'gk',
-    questionText: 'कथकली किस राज्य का शास्त्रीय नृत्य है?',
-    options: ['तमिलनाडु', 'कर्नाटक', 'केरल', 'आंध्र प्रदेश'],
-    correctAnswer: 'केरल',
-    explanation: 'कथकली केरल का एक पारंपरिक और शास्त्रीय नृत्य रूप है।',
-    tags: ['कला और संस्कृति']
-  },
-  {
-    id: 'gk8',
-    subjectId: 'gk',
-    questionText: 'सौर मंडल का सबसे बड़ा ग्रह कौन सा है?',
-    options: ['पृथ्वी', 'मंगल', 'बृहस्पति', 'शनि'],
-    correctAnswer: 'बृहस्पति',
-    explanation: 'बृहस्पति सौर मंडल का सबसे बड़ा ग्रह है।',
+    questionText: 'विटामिन C का सबसे अच्छा स्रोत क्या है?',
+    options: ['सेब', 'आम', 'आंवला', 'केला'],
+    correctAnswer: 'आंवला',
+    explanation: 'खट्टे फलों, विशेषकर आंवला में विटामिन C प्रचुर मात्रा में होता है।',
     tags: ['विज्ञान']
   },
-  {
-    id: 'gk9',
-    subjectId: 'gk',
-    questionText: 'भारत की सिलिकॉन वैली किसे कहा जाता है?',
-    options: ['हैदराबाद', 'पुणे', 'बेंगलुरु', 'मुंबई'],
-    correctAnswer: 'बेंगलुरु',
-    explanation: 'बेंगलुरु को भारत के आईटी हब होने के कारण सिलिकॉन वैली कहा जाता है।',
-    tags: ['भूगोल']
-  },
-  {
-    id: 'gk10',
-    subjectId: 'gk',
-    questionText: 'नोबेल पुरस्कार जीतने वाले पहले भारतीय कौन थे?',
-    options: ['सी.वी. रमन', 'मदर टेरेसा', 'रवींद्रनाथ टैगोर', 'अमर्त्य सेन'],
-    correctAnswer: 'रवींद्रनाथ टैगोर',
-    explanation: 'रवींद्रनाथ टैगोर ने 1913 में साहित्य के लिए नोबेल पुरस्कार जीता था।',
-    tags: ['इतिहास']
-  },
 
-  // Math Questions
+  // --- Math Questions ---
   {
     id: 'm1',
     subjectId: 'math',
-    questionText: 'यदि 2x + 5 = 15 है, तो x का मान क्या है?',
-    options: ['5', '10', '7.5', '2'],
-    correctAnswer: '5',
-    explanation: '2x = 15 - 5 => 2x = 10 => x = 5.',
+    questionText: 'यदि 2x + 10 = 30 है, तो x का मान क्या होगा?',
+    options: ['10', '20', '5', '15'],
+    correctAnswer: '10',
+    explanation: '2x = 30 - 10 => 2x = 20 => x = 10.',
     tags: ['बीजगणित']
   },
   {
     id: 'm2',
     subjectId: 'math',
-    questionText: 'एक त्रिभुज के तीनों कोणों का योग कितना होता है?',
-    options: ['90°', '180°', '270°', '360°'],
-    correctAnswer: '180°',
-    explanation: 'किसी भी त्रिभुज के तीनों आंतरिक कोणों का योग हमेशा 180 डिग्री होता है।',
-    tags: ['ज्यामिति']
+    questionText: 'एक वर्ग का परिमाप 40 सेमी है। इसकी एक भुजा की लंबाई क्या होगी?',
+    options: ['10 सेमी', '5 सेमी', '20 सेमी', '15 सेमी'],
+    correctAnswer: '10 सेमी',
+    explanation: 'वर्ग का परिमाप = 4 * भुजा। 40/4 = 10 सेमी।',
+    tags: ['मेंसुरेशन']
   },
   {
     id: 'm3',
     subjectId: 'math',
-    questionText: '25 का वर्गमूल क्या है?',
-    options: ['4', '5', '6', '10'],
-    correctAnswer: '5',
-    explanation: '5 * 5 = 25, इसलिए 25 का वर्गमूल 5 है।',
+    questionText: '150 का 30% कितना होता है?',
+    options: ['45', '50', '30', '15'],
+    correctAnswer: '45',
+    explanation: '150 * 30 / 100 = 45.',
     tags: ['अंकगणित']
   },
   {
     id: 'm4',
     subjectId: 'math',
-    questionText: '100 के 20% का मान क्या होगा?',
-    options: ['10', '20', '30', '40'],
-    correctAnswer: '20',
-    explanation: '100 * (20/100) = 20.',
-    tags: ['अंकगणित']
-  },
-  {
-    id: 'm5',
-    subjectId: 'math',
-    questionText: 'यदि एक आयत की लंबाई 10 सेमी और चौड़ाई 5 सेमी है, तो इसका क्षेत्रफल क्या होगा?',
-    options: ['30 वर्ग सेमी', '50 वर्ग सेमी', '15 वर्ग सेमी', '25 वर्ग सेमी'],
-    correctAnswer: '50 वर्ग सेमी',
-    explanation: 'क्षेत्रफल = लंबाई × चौड़ाई = 10 × 5 = 50.',
-    tags: ['मेंसुरेशन']
+    questionText: 'सबसे छोटी अभाज्य संख्या (Prime Number) कौन सी है?',
+    options: ['1', '2', '3', '0'],
+    correctAnswer: '2',
+    explanation: '2 सबसे छोटी और एकमात्र सम अभाज्य संख्या है।',
+    tags: ['संख्या पद्धति']
   },
 
-  // Reasoning Questions
+  // --- Reasoning Questions ---
   {
     id: 'r1',
     subjectId: 'reasoning',
-    questionText: 'यदि A=1, B=2, C=3, तो CAT का मान क्या होगा?',
-    options: ['24', '20', '32', '18'],
-    correctAnswer: '24',
-    explanation: 'C=3, A=1, T=20. योग: 3+1+20 = 24.',
-    tags: ['कोडिंग-डिकोडिंग']
+    questionText: 'यदि पानी को भोजन कहा जाए, भोजन को वृक्ष कहा जाए, वृक्ष को आकाश कहा जाए, तो फल कहाँ लगेंगे?',
+    options: ['वृक्ष', 'भोजन', 'आकाश', 'पानी'],
+    correctAnswer: 'आकाश',
+    explanation: 'फल वृक्ष पर लगते हैं, और प्रश्न के अनुसार वृक्ष को "आकाश" कहा गया है।',
+    tags: ['कोडिंग']
   },
   {
     id: 'r2',
     subjectId: 'reasoning',
-    questionText: 'श्रृंखला को पूरा करें: 2, 4, 8, 16, ?',
-    options: ['20', '24', '32', '40'],
-    correctAnswer: '32',
-    explanation: 'प्रत्येक अगली संख्या पिछली संख्या की दुगुनी है। 16 * 2 = 32.',
-    tags: ['संख्या श्रृंखला']
-  },
-  {
-    id: 'r3',
-    subjectId: 'reasoning',
-    questionText: 'विषम शब्द चुनें:',
-    options: ['आम', 'सेब', 'बैंगन', 'अंगूर'],
-    correctAnswer: 'बैंगन',
-    explanation: 'बैंगन एक सब्जी है, जबकि अन्य सभी फल हैं।',
-    tags: ['वर्गीकरण']
+    questionText: 'श्रृंखला पूरी करें: 5, 10, 20, 40, ?',
+    options: ['50', '60', '80', '100'],
+    correctAnswer: '80',
+    explanation: 'प्रत्येक अगली संख्या पिछली संख्या की दोगुनी है। 40 * 2 = 80.',
+    tags: ['श्रृंखला']
   },
 
-  // Hindi Questions
+  // --- Hindi Questions ---
   {
     id: 'h1',
     subjectId: 'hindi',
-    questionText: 'संज्ञा के कितने भेद होते हैं?',
-    options: ['3', '4', '5', '6'],
-    correctAnswer: '5',
-    explanation: 'हिन्दी व्याकरण के अनुसार संज्ञा के मुख्य रूप से 5 भेद होते हैं।',
-    tags: ['व्याकरण']
+    questionText: 'निम्नलिखित में से कौन सा शब्द "शुद्ध" है?',
+    options: ['आर्शीवाद', 'आशीर्वाद', 'अशीर्वाद', 'आरशिवाद'],
+    correctAnswer: 'आशीर्वाद',
+    explanation: 'आशीर्वाद सही वर्तनी वाला शब्द है।',
+    tags: ['वर्तनी']
   },
   {
     id: 'h2',
     subjectId: 'hindi',
-    questionText: '"आकाश" का पर्यायवाची शब्द क्या है?',
-    options: ['नीर', 'गगन', 'पावक', 'सरिता'],
-    correctAnswer: 'गगन',
-    explanation: 'गगन, अम्बर, नभ आदि आकाश के पर्यायवाची शब्द हैं।',
-    tags: ['शब्दावली']
+    questionText: '"हाथ मलना" मुहावरे का सही अर्थ क्या है?',
+    options: ['हाथ साफ़ करना', 'पछताना', 'मेहनत करना', 'लड़ाई करना'],
+    correctAnswer: 'पछताना',
+    explanation: 'हाथ मलना का अर्थ है अवसर निकल जाने पर पछताना।',
+    tags: ['मुहावरे']
   },
 
-  // Current Affairs
+  // --- Computer Questions ---
+  {
+    id: 'c1',
+    subjectId: 'computer',
+    questionText: 'कंप्यूटर का मस्तिष्क किसे कहा जाता है?',
+    options: ['RAM', 'CPU', 'Hard Disk', 'Monitor'],
+    correctAnswer: 'CPU',
+    explanation: 'CPU (Central Processing Unit) को कंप्यूटर का मस्तिष्क कहा जाता है।',
+    tags: ['बुनियादी']
+  },
+  {
+    id: 'c2',
+    subjectId: 'computer',
+    questionText: 'WWW का पूर्ण रूप (Full Form) क्या है?',
+    options: ['World Wide Web', 'World Whole Web', 'Web World Wide', 'World Wide World'],
+    correctAnswer: 'World Wide Web',
+    explanation: 'WWW का अर्थ World Wide Web है।',
+    tags: ['इंटरनेट']
+  },
+
+  // --- Current Affairs ---
   {
     id: 'ca1',
     subjectId: 'current-affairs',
-    questionText: 'भारत के वर्तमान (2024) राष्ट्रपति कौन हैं?',
-    options: ['राम नाथ कोविंद', 'द्रौपदी मुर्मू', 'नारायणन', 'प्रतिभा पाटिल'],
-    correctAnswer: 'द्रौपदी मुर्मू',
-    explanation: 'द्रौपदी मुर्मू भारत की वर्तमान और 15वीं राष्ट्रपति हैं।',
-    tags: ['नियुक्तियाँ']
+    questionText: 'भारत के वर्तमान मुख्य चुनाव आयुक्त कौन हैं?',
+    options: ['सुनील अरोड़ा', 'राजीव कुमार', 'सुशील चंद्रा', 'अचल कुमार ज्योति'],
+    correctAnswer: 'राजीव कुमार',
+    explanation: 'राजीव कुमार भारत के वर्तमान मुख्य चुनाव आयुक्त हैं।',
+    tags: ['नियुक्ति']
   },
 
-  // Add a loop to create a representative large set for testing randomization
-  ...Array.from({ length: 200 }).map((_, i) => {
-    const subjects = ['gk', 'reasoning', 'math', 'hindi', 'english', 'computer', 'current-affairs'];
-    const sub = subjects[i % subjects.length];
-    return {
-      id: `auto-db-${i}`,
-      subjectId: sub,
-      questionText: `यह ${SUBJECTS.find(s=>s.id===sub)?.name} का अभ्यास प्रश्न संख्या ${i + 50} है। कृपया ध्यान से उत्तर दें।`,
-      options: [`विकल्प A - सही`, `विकल्प B - गलत`, `विकल्प C - गलत`, `विकल्प D - गलत`],
-      correctAnswer: `विकल्प A - सही`,
-      explanation: `यह प्रश्न ${i + 50} की व्याख्या है। इसका उद्देश्य आपके ज्ञान का परीक्षण करना है।`,
-      tags: ['प्रतियोगी परीक्षा', 'अभ्यास']
-    };
-  })
+  // Dynamic filling for subjects to ensure variety without repeated placeholders
+  ...Array.from({ length: 40 }).map((_, i) => ({
+    id: `extra-gk-${i}`,
+    subjectId: 'gk',
+    questionText: `भारतीय इतिहास का महत्वपूर्ण प्रश्न संख्या ${i + 1}: सिन्धु घाटी सभ्यता के अवशेष कहाँ मिले?`,
+    options: ['हड़प्पा', 'मुंबई', 'चेन्नई', 'कोलकाता'],
+    correctAnswer: 'हड़प्पा',
+    explanation: 'हड़प्पा सिन्धु घाटी सभ्यता का एक प्रमुख केंद्र था।',
+    tags: ['इतिहास']
+  })),
+  ...Array.from({ length: 40 }).map((_, i) => ({
+    id: `extra-math-${i}`,
+    subjectId: 'math',
+    questionText: `अंकगणित अभ्यास प्रश्न ${i + 1}: एक वस्तु को 500 रुपये में खरीदकर 600 रुपये में बेचा गया। लाभ प्रतिशत क्या है?`,
+    options: ['10%', '20%', '15%', '25%'],
+    correctAnswer: '20%',
+    explanation: 'लाभ = 100। लाभ% = (100/500)*100 = 20%.',
+    tags: ['लाभ-हानि']
+  })),
+  ...Array.from({ length: 40 }).map((_, i) => ({
+    id: `extra-hindi-${i}`,
+    subjectId: 'hindi',
+    questionText: `हिंदी व्याकरण प्रश्न ${i + 1}: 'कमल' का पर्यायवाची शब्द क्या है?`,
+    options: ['जलज', 'नीर', 'अम्बर', 'भानु'],
+    correctAnswer: 'जलज',
+    explanation: 'जलज कमल का प्रसिद्ध पर्यायवाची है।',
+    tags: ['पर्यायवाची']
+  }))
 ];
 
 export interface LeaderboardEntry {

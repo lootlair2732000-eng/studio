@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { 
   ChevronLeft, ChevronRight, Clock, 
   Flag, CheckCircle2,
-  Sparkles, Loader2, AlertCircle
+  Sparkles, Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,7 +26,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
   const [isLoading, setIsLoading] = useState(true);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes for 20 questions
+  const [timeLeft, setTimeLeft] = useState(25 * 60); 
   const [isMounted, setIsMounted] = useState(false);
   const [isAiGenerated, setIsAiGenerated] = useState(false);
 
@@ -52,11 +52,13 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
       } catch (error: any) {
         console.warn("AI Generation fallback initiated:", error.message);
         
-        // Fallback with randomization from local database
+        // STRICT Subject Filtering: Only pick questions for the selected subject
         const filtered = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
-        const source = filtered.length >= 20 ? filtered : MOCK_QUESTIONS;
-        // Randomly pick 20 questions
-        const shuffled = [...source].sort(() => Math.random() - 0.5).slice(0, 20);
+        
+        // If the subject pool is small, we still only use that pool to ensure correctness
+        // Randomly pick up to 20 questions from the filtered pool
+        const shuffled = [...filtered].sort(() => Math.random() - 0.5).slice(0, 20);
+        
         setQuestions(shuffled);
         setIsAiGenerated(false);
       } finally {
@@ -121,12 +123,11 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center space-y-6">
         <div className="relative">
           <Loader2 className="w-16 h-16 text-primary animate-spin" />
-          <Sparkles className="w-6 h-6 text-accent absolute top-0 right-0 animate-bounce" />
         </div>
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-slate-800">मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            हम आपके लिए {subject?.name || 'परीक्षा'} के विशेष 20 प्रश्न हिंदी में तैयार कर रहे हैं...
+            हम आपके लिए {subject?.name || 'परीक्षा'} के विशेष प्रश्न तैयार कर रहे हैं...
           </p>
         </div>
       </div>
@@ -171,9 +172,6 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             <Clock className="w-4 h-4" />
             {formatTime(timeLeft)}
           </div>
-          <Button size="sm" onClick={handleFinish} className="hidden sm:flex shadow-md">
-            Finish Test
-          </Button>
         </div>
       </header>
 
@@ -203,61 +201,62 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
             ))}
           </div>
 
-          <Card className="border-none shadow-xl rounded-2xl overflow-hidden bg-white">
-            <CardContent className="p-6 md:p-10 space-y-8">
-              <div className="flex justify-between items-start gap-4">
-                <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10">
-                  प्रश्न {currentIdx + 1} ({questions.length} में से)
-                </Badge>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500 transition-colors">
-                    <Flag className="w-5 h-5" />
-                  </Button>
+          {currentQuestion ? (
+            <Card className="border-none shadow-xl rounded-2xl overflow-hidden bg-white">
+              <CardContent className="p-6 md:p-10 space-y-8">
+                <div className="flex justify-between items-start gap-4">
+                  <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10">
+                    प्रश्न {currentIdx + 1} ({questions.length} में से)
+                  </Badge>
                 </div>
-              </div>
 
-              <div className="space-y-6">
-                <h2 className="text-xl md:text-2xl font-semibold leading-relaxed text-slate-800">
-                  {currentQuestion?.questionText}
-                </h2>
+                <div className="space-y-6">
+                  <h2 className="text-xl md:text-2xl font-semibold leading-relaxed text-slate-800">
+                    {currentQuestion.questionText}
+                  </h2>
 
-                <div className="grid grid-cols-1 gap-4">
-                  {currentQuestion?.options.map((option, idx) => {
-                    const isSelected = answers[currentQuestion.id] === option;
-                    const optionLabel = String.fromCharCode(65 + idx);
-                    
-                    return (
-                      <button
-                        key={idx}
-                        onClick={() => handleOptionSelect(option)}
-                        className={cn(
-                          "w-full text-left p-4 md:p-5 rounded-2xl border-2 transition-all flex items-center gap-4 group",
-                          isSelected 
-                            ? "border-primary bg-primary/5 shadow-md ring-1 ring-primary/20" 
-                            : "border-slate-100 bg-slate-50/50 hover:border-primary/30 hover:bg-white hover:shadow-sm"
-                        )}
-                      >
-                        <span className={cn(
-                          "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm border-2 transition-colors",
-                          isSelected 
-                            ? "bg-primary text-white border-primary" 
-                            : "bg-white text-slate-400 border-slate-200 group-hover:border-primary/30"
-                        )}>
-                          {optionLabel}
-                        </span>
-                        <span className={cn(
-                          "flex-1 text-base md:text-lg font-medium",
-                          isSelected ? "text-primary" : "text-slate-700"
-                        )}>
-                          {option}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  <div className="grid grid-cols-1 gap-4">
+                    {currentQuestion.options.map((option, idx) => {
+                      const isSelected = answers[currentQuestion.id] === option;
+                      const optionLabel = String.fromCharCode(65 + idx);
+                      
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => handleOptionSelect(option)}
+                          className={cn(
+                            "w-full text-left p-4 md:p-5 rounded-2xl border-2 transition-all flex items-center gap-4 group",
+                            isSelected 
+                              ? "border-primary bg-primary/5 shadow-md ring-1 ring-primary/20" 
+                              : "border-slate-100 bg-slate-50/50 hover:border-primary/30 hover:bg-white hover:shadow-sm"
+                          )}
+                        >
+                          <span className={cn(
+                            "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm border-2 transition-colors",
+                            isSelected 
+                              ? "bg-primary text-white border-primary" 
+                              : "bg-white text-slate-400 border-slate-200 group-hover:border-primary/30"
+                          )}>
+                            {optionLabel}
+                          </span>
+                          <span className={cn(
+                            "flex-1 text-base md:text-lg font-medium",
+                            isSelected ? "text-primary" : "text-slate-700"
+                          )}>
+                            {option}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="p-12 text-center text-muted-foreground bg-white rounded-3xl border border-dashed">
+              इस विषय के लिए कोई प्रश्न नहीं मिला।
+            </div>
+          )}
 
           <div className="flex items-center justify-between gap-4 pt-4">
             <Button 
@@ -270,23 +269,13 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
               <ChevronLeft className="w-4 h-4 mr-2" /> पिछला
             </Button>
             
-            <div className="hidden md:flex gap-2">
-              <Button variant="ghost" className="text-muted-foreground rounded-xl" onClick={() => {
-                setAnswers(prev => {
-                  const newAns = {...prev};
-                  delete newAns[currentQuestion.id];
-                  return newAns;
-                });
-              }}>साफ करें</Button>
-            </div>
-
             {currentIdx === questions.length - 1 ? (
               <Button 
                 size="lg" 
                 onClick={handleFinish}
-                className="flex-1 md:flex-none md:min-w-[140px] bg-primary rounded-xl shadow-lg hover:shadow-primary/20"
+                className="flex-1 md:flex-none md:min-w-[140px] bg-primary rounded-xl shadow-lg"
               >
-                परीक्षा समाप्त करें <CheckCircle2 className="w-4 h-4 ml-2" />
+                समाप्त करें <CheckCircle2 className="w-4 h-4 ml-2" />
               </Button>
             ) : (
               <Button 
@@ -300,20 +289,6 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           </div>
         </div>
       </div>
-
-      <footer className="md:hidden bg-white border-t p-2 flex justify-around sticky bottom-0 z-30 shadow-md">
-        <Button variant="ghost" size="sm" className="text-xs flex flex-col h-auto gap-1">
-          <Flag className="w-4 h-4" /> रिव्यू
-        </Button>
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="text-xs flex flex-col h-auto gap-1 text-primary" 
-          onClick={handleFinish}
-        >
-          <CheckCircle2 className="w-4 h-4" /> सबमिट
-        </Button>
-      </footer>
     </div>
   );
 }
