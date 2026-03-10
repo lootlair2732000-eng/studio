@@ -27,7 +27,8 @@ import {
   doc, 
   getDocs, 
   query, 
-  limit 
+  limit,
+  deleteDoc
 } from 'firebase/firestore';
 import Papa from 'papaparse';
 
@@ -71,7 +72,7 @@ export default function AdminDashboard() {
         toast({
           variant: "destructive",
           title: "Access Denied",
-          description: "Only administrators can access this page.",
+          description: "This dashboard is restricted to administrator accounts.",
         });
         router.push('/profile');
       }
@@ -188,27 +189,30 @@ export default function AdminDashboard() {
 
   if (isUserLoading || !user || user.email !== ADMIN_EMAIL) {
     return (
-      <div className="h-screen flex items-center justify-center">
-        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+      <div className="h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="w-12 h-12 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="bg-primary/10 p-3 rounded-2xl">
-            <LayoutDashboard className="w-8 h-8 text-primary" />
+    <div className="p-4 md:p-8 space-y-10 max-w-7xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <div className="bg-primary/10 p-4 rounded-[1.5rem] shadow-inner text-primary">
+            <LayoutDashboard className="w-10 h-10" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold">Admin Panel</h1>
-            <p className="text-muted-foreground text-sm">Welcome, {user.email}</p>
+            <h1 className="text-4xl font-black">Admin Panel</h1>
+            <p className="text-muted-foreground font-medium flex items-center gap-2">
+              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+              Connected as {user.email}
+            </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="gap-2 rounded-xl" onClick={() => fileInputRef.current?.click()}>
-            <Database className="w-4 h-4" /> Bulk Upload CSV
+        <div className="flex gap-3">
+          <Button variant="outline" size="lg" className="gap-2 rounded-2xl h-14 border-2 font-bold" onClick={() => fileInputRef.current?.click()}>
+            <Database className="w-5 h-5" /> Bulk Upload CSV
           </Button>
           <input 
             type="file" 
@@ -217,66 +221,66 @@ export default function AdminDashboard() {
             className="hidden" 
             accept=".csv"
           />
-          <Button className="gap-2 rounded-xl" variant="destructive" onClick={() => auth?.signOut()}>
-            <LogOut className="w-4 h-4" /> Sign Out
+          <Button size="lg" className="gap-2 rounded-2xl h-14 font-bold bg-destructive hover:bg-destructive/90 shadow-xl shadow-destructive/10" onClick={() => auth?.signOut()}>
+            <LogOut className="w-5 h-5" /> Sign Out
           </Button>
         </div>
       </div>
 
-      <Tabs defaultValue="data-mgmt" className="space-y-6">
-        <TabsList className="bg-muted/50 p-1 rounded-2xl h-12">
-          <TabsTrigger value="stats" className="rounded-xl px-6">Overview</TabsTrigger>
-          <TabsTrigger value="data-mgmt" className="gap-2 rounded-xl px-6">
-            <Upload className="w-4 h-4" /> Bulk Data
+      <Tabs defaultValue="data-mgmt" className="space-y-8">
+        <TabsList className="bg-slate-100 p-1.5 rounded-[2rem] h-16 w-fit shadow-inner">
+          <TabsTrigger value="stats" className="rounded-[1.5rem] px-8 font-black text-sm h-full data-[state=active]:bg-white data-[state=active]:shadow-md">OVERVIEW</TabsTrigger>
+          <TabsTrigger value="data-mgmt" className="gap-2 rounded-[1.5rem] px-8 font-black text-sm h-full data-[state=active]:bg-white data-[state=active]:shadow-md">
+            <Upload className="w-4 h-4" /> BULK DATA
           </TabsTrigger>
-          <TabsTrigger value="ai-settings" className="gap-2 rounded-xl px-6">
-            <Sparkles className="w-4 h-4" /> AI Generator
+          <TabsTrigger value="ai-settings" className="gap-2 rounded-[1.5rem] px-8 font-black text-sm h-full data-[state=active]:bg-white data-[state=active]:shadow-md">
+            <Sparkles className="w-4 h-4" /> AI CONTROL
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="stats" className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="rounded-3xl border-none shadow-md overflow-hidden">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="bg-blue-100 p-4 rounded-2xl text-blue-600">
-                  <Users className="w-6 h-6" />
+        <TabsContent value="stats" className="space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card className="rounded-[2rem] border-none shadow-lg group hover:scale-[1.03] transition-transform">
+              <CardContent className="p-8 flex items-center gap-6">
+                <div className="bg-blue-50 p-5 rounded-2xl text-blue-600">
+                  <Users className="w-8 h-8" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground font-bold uppercase">Total Students</p>
-                  <p className="text-2xl font-black">12,482</p>
+                  <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mb-1">Students</p>
+                  <p className="text-3xl font-black">12.4K</p>
                 </div>
               </CardContent>
             </Card>
-            <Card className="rounded-3xl border-none shadow-md overflow-hidden">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="bg-green-100 p-4 rounded-2xl text-green-600">
-                  <FileText className="w-6 h-6" />
+            <Card className="rounded-[2rem] border-none shadow-lg group hover:scale-[1.03] transition-transform">
+              <CardContent className="p-8 flex items-center gap-6">
+                <div className="bg-green-50 p-5 rounded-2xl text-green-600">
+                  <FileText className="w-8 h-8" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground font-bold uppercase">Active Tests</p>
-                  <p className="text-2xl font-black">584</p>
+                  <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mb-1">Live Tests</p>
+                  <p className="text-3xl font-black">842</p>
                 </div>
               </CardContent>
             </Card>
-            <Card className="rounded-3xl border-none shadow-md overflow-hidden">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="bg-amber-100 p-4 rounded-2xl text-amber-600">
-                  <Activity className="w-6 h-6" />
+            <Card className="rounded-[2rem] border-none shadow-lg group hover:scale-[1.03] transition-transform">
+              <CardContent className="p-8 flex items-center gap-6">
+                <div className="bg-amber-50 p-5 rounded-2xl text-amber-600">
+                  <Activity className="w-8 h-8" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground font-bold uppercase">Avg. Score</p>
-                  <p className="text-2xl font-black">68%</p>
+                  <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mb-1">Avg Accuracy</p>
+                  <p className="text-3xl font-black">68%</p>
                 </div>
               </CardContent>
             </Card>
-            <Card className="rounded-3xl border-none shadow-md overflow-hidden">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="bg-purple-100 p-4 rounded-2xl text-purple-600">
-                  <TrendingUp className="w-6 h-6" />
+            <Card className="rounded-[2rem] border-none shadow-lg group hover:scale-[1.03] transition-transform">
+              <CardContent className="p-8 flex items-center gap-6">
+                <div className="bg-purple-50 p-5 rounded-2xl text-purple-600">
+                  <TrendingUp className="w-8 h-8" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground font-bold uppercase">Growth</p>
-                  <p className="text-2xl font-black">+12%</p>
+                  <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mb-1">Weekly Growth</p>
+                  <p className="text-3xl font-black">+14%</p>
                 </div>
               </CardContent>
             </Card>
@@ -285,19 +289,19 @@ export default function AdminDashboard() {
 
         <TabsContent value="data-mgmt">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Card className="md:col-span-2 rounded-[2rem] border-none shadow-xl overflow-hidden">
-              <CardHeader className="bg-slate-50 border-b p-8">
-                <CardTitle>Bulk Upload Questions</CardTitle>
-                <CardDescription>
-                  Upload questions via CSV. Support for GK, Hindi, Math, and Reasoning.
+            <Card className="md:col-span-2 rounded-[2.5rem] border-none shadow-2xl overflow-hidden">
+              <CardHeader className="bg-slate-50 border-b p-10">
+                <CardTitle className="text-2xl font-black">Bulk Data Upload</CardTitle>
+                <CardDescription className="text-lg font-medium">
+                  Upload professionally verified questions to the database via CSV.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="p-8 space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label className="font-bold">Target Subject</Label>
+              <CardContent className="p-10 space-y-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-3">
+                    <Label className="font-black text-sm uppercase tracking-widest ml-1">Target Subject</Label>
                     <Select value={uploadSubject} onValueChange={setUploadSubject}>
-                      <SelectTrigger className="rounded-xl h-12">
+                      <SelectTrigger className="rounded-2xl h-14 border-2 font-bold">
                         <SelectValue placeholder="Select Subject" />
                       </SelectTrigger>
                       <SelectContent>
@@ -307,84 +311,124 @@ export default function AdminDashboard() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label className="font-bold">Upload Mode</Label>
+                  <div className="space-y-3">
+                    <Label className="font-black text-sm uppercase tracking-widest ml-1">Import Mode</Label>
                     <Select value={uploadMode} onValueChange={(v: any) => setUploadMode(v)}>
-                      <SelectTrigger className="rounded-xl h-12">
+                      <SelectTrigger className="rounded-2xl h-14 border-2 font-bold">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="append">Append (Add to existing)</SelectItem>
-                        <SelectItem value="replace">Replace (Delete first 500)</SelectItem>
+                        <SelectItem value="append">Append (Safely add to pool)</SelectItem>
+                        <SelectItem value="replace">Wipe & Replace (Clean install)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
 
                 <div 
-                  className={`border-4 border-dashed rounded-[2rem] p-16 text-center transition-all ${
-                    isUploading ? 'bg-muted border-primary/20' : 'hover:border-primary/50 cursor-pointer bg-slate-50/50'
+                  className={`border-4 border-dashed rounded-[3rem] p-20 text-center transition-all group ${
+                    isUploading ? 'bg-slate-100 border-primary/20' : 'hover:border-primary/50 cursor-pointer bg-slate-50/50 hover:bg-white'
                   }`}
                   onClick={() => !isUploading && fileInputRef.current?.click()}
                 >
                   {isUploading ? (
-                    <div className="space-y-4">
-                      <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto" />
-                      <div className="space-y-2">
-                        <p className="font-black text-xl">Uploading Questions... {uploadProgress}%</p>
-                        <div className="w-full max-w-xs mx-auto h-3 bg-slate-200 rounded-full overflow-hidden">
+                    <div className="space-y-6">
+                      <div className="relative w-20 h-20 mx-auto">
+                        <Loader2 className="w-full h-full text-primary animate-spin" />
+                      </div>
+                      <div className="space-y-3">
+                        <p className="font-black text-2xl uppercase tracking-tighter">Uploading... {uploadProgress}%</p>
+                        <div className="w-full max-w-sm mx-auto h-4 bg-slate-200 rounded-full overflow-hidden border-2 border-white shadow-inner">
                           <div 
-                            className="h-full bg-primary transition-all duration-300" 
+                            className="h-full bg-primary transition-all duration-500 rounded-full" 
                             style={{ width: `${uploadProgress}%` }}
                           />
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      <div className="bg-primary/5 w-20 h-20 rounded-full flex items-center justify-center mx-auto">
-                        <Upload className="w-10 h-10 text-primary" />
+                    <div className="space-y-6">
+                      <div className="bg-primary/5 w-24 h-24 rounded-[2rem] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                        <Upload className="w-12 h-12 text-primary" />
                       </div>
-                      <div className="space-y-1">
-                        <p className="font-black text-2xl">Click to select CSV file</p>
-                        <p className="text-sm text-muted-foreground font-medium">Headers: question, optionA, optionB, optionC, optionD, answer, explanation</p>
+                      <div className="space-y-2">
+                        <p className="font-black text-3xl">Drop CSV file here</p>
+                        <p className="text-muted-foreground font-bold uppercase text-xs tracking-widest">or click to browse local files</p>
                       </div>
                     </div>
                   )}
                 </div>
 
-                <div className="bg-blue-50 p-6 rounded-2xl border border-blue-100 flex gap-4">
-                  <div className="bg-blue-500/10 p-2 rounded-lg h-fit">
-                    <Activity className="w-6 h-6 text-blue-500" />
+                <div className="bg-primary/5 p-8 rounded-[2rem] border border-primary/10 flex gap-6 items-start">
+                  <div className="bg-primary p-3 rounded-2xl shrink-0">
+                    <Database className="w-6 h-6 text-white" />
                   </div>
-                  <div className="text-sm text-blue-700 space-y-3">
-                    <p className="font-black text-base uppercase tracking-wider">Required CSV Headers:</p>
-                    <div className="bg-white p-3 rounded-xl border border-blue-200 font-mono text-xs overflow-x-auto">
-                      question, optionA, optionB, optionC, optionD, answer
+                  <div className="space-y-4 w-full">
+                    <p className="font-black text-lg uppercase tracking-tight">Required CSV Format:</p>
+                    <div className="bg-white p-4 rounded-xl border-2 border-primary/10 font-mono text-sm shadow-inner overflow-x-auto whitespace-nowrap">
+                      question, optionA, optionB, optionC, optionD, answer, explanation
                     </div>
-                    <p className="font-medium">Note: "answer" must be A, B, C, or D. These will be automatically mapped to the full text of the option.</p>
+                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 text-sm font-medium text-slate-600">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-green-500" /> "answer" must be A, B, C, or D
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-green-500" /> Explanation is optional but recommended
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-green-500" /> Use UTF-8 encoding for Hindi text
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-green-500" /> Exactly 6 or 7 headers required
+                      </li>
+                    </ul>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <div className="space-y-6">
-              <Card className="rounded-3xl border-none shadow-lg">
-                <CardHeader className="bg-slate-50 p-6 rounded-t-3xl border-b">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <AlertTriangle className="w-5 h-5 text-amber-500" />
-                    Upload Rules
+            <div className="space-y-8">
+              <Card className="rounded-[2rem] border-none shadow-xl bg-slate-900 text-white">
+                <CardHeader className="p-8 pb-4">
+                  <CardTitle className="text-xl font-black flex items-center gap-3">
+                    <Sparkles className="w-6 h-6 text-primary" />
+                    AI Refill Status
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-6 space-y-4 text-sm font-medium">
-                  <div className="flex gap-3">
-                    <CheckCircle className="w-5 h-5 text-green-500 shrink-0" />
-                    <p className="text-slate-600">Uploaded questions are instantly available in mock tests.</p>
-                  </div>
-                  <div className="flex gap-3">
-                    <CheckCircle className="w-5 h-5 text-green-500 shrink-0" />
-                    <p className="text-slate-600">The system will use your uploaded questions before generating AI ones.</p>
-                  </div>
+                <CardContent className="p-8 pt-0 space-y-6">
+                   <div className="flex justify-between items-center bg-white/5 p-4 rounded-2xl">
+                      <span className="font-bold text-slate-400">Status</span>
+                      <Badge className="bg-green-500 text-white border-none font-bold">ACTIVE</Badge>
+                   </div>
+                   <div className="space-y-2">
+                      <div className="flex justify-between text-xs font-black uppercase tracking-widest text-slate-500 mb-1">
+                         <span>Monthly Pool Growth</span>
+                         <span>84%</span>
+                      </div>
+                      <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                         <div className="h-full bg-primary w-[84%] rounded-full shadow-[0_0_15px_rgba(255,255,255,0.3)]" />
+                      </div>
+                   </div>
+                   <p className="text-sm text-slate-400 font-medium leading-relaxed">
+                     The system automatically generates new questions when subject pools drop below 50 unique items per student.
+                   </p>
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-[2rem] border-none shadow-xl border-2 border-dashed border-slate-200">
+                <CardHeader className="p-8 pb-4">
+                  <CardTitle className="text-xl font-black flex items-center gap-3">
+                    <AlertTriangle className="w-6 h-6 text-amber-500" />
+                    Security Protocol
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-8 pt-0 space-y-4">
+                  <p className="text-sm font-medium text-slate-500 leading-relaxed">
+                    All manual uploads are instantly pushed to production. Ensure data accuracy before uploading in "Replace" mode.
+                  </p>
+                  <Button variant="ghost" className="w-full text-slate-400 font-bold hover:text-slate-600">
+                    Download Template.csv
+                  </Button>
                 </CardContent>
               </Card>
             </div>
@@ -392,24 +436,45 @@ export default function AdminDashboard() {
         </TabsContent>
 
         <TabsContent value="ai-settings">
-          <Card className="rounded-[2rem] border-none shadow-xl overflow-hidden">
-            <CardHeader className="bg-slate-50 p-8 border-b">
-              <CardTitle>AI Control Panel</CardTitle>
-              <CardDescription>Toggle real-time AI generation of new questions.</CardDescription>
+          <Card className="rounded-[3rem] border-none shadow-2xl overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
+            <CardHeader className="bg-slate-50 p-12 border-b">
+              <CardTitle className="text-3xl font-black">AI Automation Center</CardTitle>
+              <CardDescription className="text-lg font-medium">Configure global AI parameters for question generation and student feedback.</CardDescription>
             </CardHeader>
-            <CardContent className="p-8">
-              <div className="flex items-center justify-between p-8 bg-primary/5 rounded-[2rem] border border-primary/10">
-                <div className="space-y-1">
-                  <Label className="text-xl font-black">Enable Background AI Refilling</Label>
-                  <p className="text-muted-foreground font-medium">
-                    Automatically generate new unique questions when user pool runs low.
+            <CardContent className="p-12 space-y-10">
+              <div className="flex items-center justify-between p-10 bg-white rounded-[2.5rem] border shadow-lg border-slate-100">
+                <div className="space-y-2">
+                  <Label className="text-2xl font-black">Background Question Generation</Label>
+                  <p className="text-muted-foreground text-lg font-medium max-w-xl">
+                    Enable Genkit to automatically fill question pools for all subjects based on SSC/UPSC exam patterns.
                   </p>
                 </div>
                 <Switch 
                   checked={useAI} 
                   onCheckedChange={setUseAI}
-                  className="scale-150"
+                  className="scale-150 data-[state=checked]:bg-primary"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="p-10 rounded-[2.5rem] bg-slate-50 border-2 border-slate-100 space-y-4">
+                  <h4 className="font-black text-xl uppercase tracking-tighter">AI Difficulty Bias</h4>
+                  <div className="flex gap-2">
+                    {['Easy', 'Medium', 'Hard'].map((d) => (
+                      <Button key={d} variant={d === 'Medium' ? 'default' : 'outline'} className="flex-1 rounded-xl h-12 font-bold">
+                        {d}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div className="p-10 rounded-[2.5rem] bg-slate-50 border-2 border-slate-100 space-y-4">
+                  <h4 className="font-black text-xl uppercase tracking-tighter">Language Focus</h4>
+                  <div className="flex gap-2">
+                    <Button className="flex-1 rounded-xl h-12 font-bold">Pure Hindi (Devenagari)</Button>
+                    <Button variant="outline" className="flex-1 rounded-xl h-12 font-bold">Hinglish Mix</Button>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
