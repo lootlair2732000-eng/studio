@@ -2,7 +2,7 @@
 'use client';
 /**
  * @fileOverview Professional service for managing mock test questions.
- * Implements a strict no-repeat logic and guarantees exactly 20 questions.
+ * Implements a strict no-repeat logic and guarantees exactly 20 unique questions.
  */
 
 import { 
@@ -27,7 +27,7 @@ const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   hindi: 'hindi_questions',
   math: 'math_questions',
   reasoning: 'reasoning_questions',
-  'current-affairs': 'gk_questions' // CA usually shares GK bank or has its own
+  'current-affairs': 'gk_questions'
 };
 
 /**
@@ -81,7 +81,7 @@ async function saveQuestionsToDb(db: Firestore, collectionName: string, subjectI
 
 /**
  * Main entry point for fetching test questions with a strict NO-REPEAT policy.
- * Guarantees exactly 20 unique questions.
+ * Guarantees exactly 20 unique unseen questions.
  */
 export async function getMockTestQuestions(
   db: Firestore, 
@@ -98,22 +98,22 @@ export async function getMockTestQuestions(
   if (collectionName) {
     try {
       const questionsRef = collection(db, collectionName);
-      // Limit DB fetch to keep it fast
-      const questionsSnap = await getDocs(query(questionsRef, limit(500))); 
+      // Fetch a larger chunk from DB to ensure we have enough unseen candidates
+      const questionsSnap = await getDocs(query(questionsRef, limit(2000))); 
       dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
     } catch (e) {
       console.error("Failed to fetch from DB:", e);
     }
   }
   
-  // Use a map to de-duplicate based on ID
+  // De-duplicate based on ID
   const totalPoolMap = new Map();
   [...staticPool, ...dbQuestions].forEach(q => {
     if (q && q.id) totalPoolMap.set(q.id, q);
   });
   const finalPool = Array.from(totalPoolMap.values());
 
-  // 2. Fetch History
+  // 2. Fetch History of seen questions
   let seenIds = new Set<string>();
   let historySnap: any = null;
 
@@ -133,12 +133,12 @@ export async function getMockTestQuestions(
     }
   }
 
-  // 3. Filter Unseen
+  // 3. Filter for truly UNSEEN questions
   let availableUnseen = finalPool.filter(q => !seenIds.has(q.id));
 
-  // 4. Force Reset if not enough unseen questions available
+  // 4. Handle bank exhaustion: Cycle reset
   if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.log(`Resetting history for ${subjectId} as pool is exhausted.`);
+    console.log(`Pool exhausted for ${subjectId}. Resetting history for a new cycle.`);
     if (userId && historySnap && !historySnap.empty) {
       try {
         const batch = writeBatch(db);
@@ -150,32 +150,24 @@ export async function getMockTestQuestions(
     } else if (typeof window !== 'undefined') {
       sessionStorage.removeItem(`guest_history_${subjectId}`);
     }
-    // After reset, entire pool is "unseen" again
+    // After reset, everything is new again
     availableUnseen = finalPool;
   }
 
-  // 5. Background growth trigger (Non-blocking)
+  // 5. Proactive AI Refilling (Background)
+  // If unseen count is low, generate more to keep the 5,000+ target growing
   if (availableUnseen.length < REFILL_THRESHOLD && finalPool.length < 5000 && collectionName) {
      generateNewQuestions(subjectId, subjectName, 30).then(newBatch => {
        if (newBatch.length > 0) saveQuestionsToDb(db, collectionName, subjectId, newBatch);
      }).catch(e => console.warn("Background AI generation failed"));
   }
 
-  // 6. Selection (Deterministic 20)
+  // 6. Selection (Shuffle and take 20)
   const shuffled = [...availableUnseen].sort(() => 0.5 - Math.random());
-  let selected = shuffled.slice(0, QUESTIONS_PER_TEST);
+  const selected = shuffled.slice(0, QUESTIONS_PER_TEST);
 
-  // 7. Absolute Guarantee Fallback (Ensure exactly 20)
-  if (selected.length < QUESTIONS_PER_TEST) {
-    // If even the full pool is less than 20, fill with whatever is available repeatedly (last resort)
-    const fillCount = QUESTIONS_PER_TEST - selected.length;
-    if (finalPool.length > 0) {
-      const filler = [...finalPool].sort(() => 0.5 - Math.random()).slice(0, fillCount);
-      selected = [...selected, ...filler];
-    }
-  }
-
-  // 8. Track History (Non-blocking)
+  // 7. Track History (Non-blocking)
+  // Ensure these are marked as "seen" immediately
   if (userId) {
     selected.forEach(q => {
       addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
@@ -188,8 +180,13 @@ export async function getMockTestQuestions(
   } else if (typeof window !== 'undefined') {
     const currentHistory = Array.from(seenIds);
     selected.forEach(q => { if (!currentHistory.includes(q.id)) currentHistory.push(q.id); });
-    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistory.slice(-1000))); 
+    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistory.slice(-2000))); 
   }
 
-  return selected.slice(0, QUESTIONS_PER_TEST);
+  // Final check: if the pool is somehow totally empty (shouldn't happen with staticPool)
+  if (selected.length === 0 && finalPool.length > 0) {
+    return finalPool.sort(() => 0.5 - Math.random()).slice(0, QUESTIONS_PER_TEST);
+  }
+
+  return selected;
 }

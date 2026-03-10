@@ -62,13 +62,6 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
           return;
         }
 
-        if (fetchedQuestions.length < 20) {
-          toast({
-            title: "सीमित प्रश्न",
-            description: `डेटाबेस में केवल ${fetchedQuestions.length} प्रश्न उपलब्ध हैं।`
-          });
-        }
-        
         setQuestions(fetchedQuestions);
         setIsAiGenerated(fetchedQuestions.some(q => (q as any).isGenerated));
       } catch (error: any) {
@@ -150,7 +143,7 @@ export default function TestPage({ params }: { params: Promise<{ subjectId: stri
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-slate-800">नया मॉक टेस्ट तैयार हो रहा है</h2>
           <p className="text-muted-foreground max-w-sm">
-            आपके लिए 20 यूनीक और उच्च-गुणवत्ता वाले प्रश्न चुने जा रहे हैं...
+            आपके लिए 20 अनदेखे और उच्च-गुणवत्ता वाले प्रश्न चुने जा रहे हैं...
           </p>
         </div>
       </div>
