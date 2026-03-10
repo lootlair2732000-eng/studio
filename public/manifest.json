@@ -1,12 +1,12 @@
+
 {
   "name": "Smart Mock Test",
-  "short_name": "MockTest",
-  "description": "Premium Mock Tests for Indian Government Exams",
+  "short_name": "SmartMock",
+  "description": "Premium Mock Tests for SSC, Railway, and UP Police exams.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F9FC",
+  "background_color": "#ffffff",
   "theme_color": "#1F50C2",
-  "orientation": "portrait",
   "icons": [
     {
       "src": "https://picsum.photos/seed/appicon/192/192",
