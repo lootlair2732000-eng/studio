@@ -44,7 +44,7 @@ export const EXAM_CATEGORIES: ExamCategory[] = [
 ];
 
 export const MOCK_QUESTIONS: Question[] = [
-  // GK Questions - Professional Level (20 Questions)
+  // GK Questions (30 Professional Questions)
   { id: 'gk-01', subjectId: 'gk', questionText: 'भारतीय संविधान का कौन सा अनुच्छेद अस्पृश्यता के उन्मूलन से संबंधित है?', options: ['अनुच्छेद 14', 'अनुच्छेद 15', 'अनुच्छेद 17', 'अनुच्छेद 19'], correctAnswer: 'अनुच्छेद 17', explanation: 'अनुच्छेद 17 अस्पृश्यता को समाप्त करता है।', tags: ['Polity'] },
   { id: 'gk-02', subjectId: 'gk', questionText: 'सत्यमेव जयते किस उपनिषद से लिया गया है?', options: ['कठोपनिषद', 'मुण्डकोपनिषद', 'छान्दोग्य उपनिषद', 'इनमें से कोई नहीं'], correctAnswer: 'मुण्डकोपनिषद', explanation: 'यह मुण्डकोपनिषद से लिया गया है।', tags: ['History'] },
   { id: 'gk-03', subjectId: 'gk', questionText: 'विटामिन C का रासायनिक नाम क्या है?', options: ['रेटिनॉल', 'एस्कॉर्बिक एसिड', 'कैल्सीफेरॉल', 'टोकोफेरॉल'], correctAnswer: 'एस्कॉर्बिक एसिड', explanation: 'विटामिन C को एस्कॉर्बिक एसिड कहा जाता है।', tags: ['Science'] },
@@ -65,8 +65,13 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'gk-18', subjectId: 'gk', questionText: 'गौतम बुद्ध ने अपना पहला उपदेश कहाँ दिया था?', options: ['बोधगया', 'सारनाथ', 'कुशीनगर', 'लुम्बिनी'], correctAnswer: 'सारनाथ', explanation: 'सारनाथ में बुद्ध ने पहला उपदेश दिया था।', tags: ['History'] },
   { id: 'gk-19', subjectId: 'gk', questionText: 'वायुमंडल में सबसे अधिक गैस कौन सी है?', options: ['ऑक्सीजन', 'नाइट्रोजन', 'कार्बन डाइऑक्साइड', 'हाइड्रोजन'], correctAnswer: 'नाइट्रोजन', explanation: 'नाइट्रोजन लगभग 78% है।', tags: ['Science'] },
   { id: 'gk-20', subjectId: 'gk', questionText: 'पोंगल किस राज्य का प्रमुख त्यौहार है?', options: ['केरल', 'तमिलनाडु', 'आंध्र प्रदेश', 'कर्नाटक'], correctAnswer: 'तमिलनाडु', explanation: 'पोंगल तमिलनाडु का फसल उत्सव है।', tags: ['Culture'] },
+  { id: 'gk-21', subjectId: 'gk', questionText: 'अकबरनामा किसने लिखा था?', options: ['अकबर', 'बीरबल', 'अबुल फजल', 'फैजी'], correctAnswer: 'अबुल फजल', explanation: 'अबुल फजल ने अकबर की जीवनी अकबरनामा लिखी थी।', tags: ['History'] },
+  { id: 'gk-22', subjectId: 'gk', questionText: 'भारत के किस राज्य को चीनी का कटोरा कहा जाता है?', options: ['उत्तर प्रदेश', 'पंजाब', 'बिहार', 'हरियाणा'], correctAnswer: 'उत्तर प्रदेश', explanation: 'उत्तर प्रदेश सबसे बड़ा गन्ना उत्पादक राज्य है।', tags: ['Geography'] },
+  { id: 'gk-23', subjectId: 'gk', questionText: 'लोकसभा का सदस्य बनने के लिए न्यूनतम आयु कितनी होनी चाहिए?', options: ['18 वर्ष', '21 वर्ष', '25 वर्ष', '30 वर्ष'], correctAnswer: '25 वर्ष', explanation: 'लोकसभा चुनाव लड़ने के लिए न्यूनतम आयु 25 वर्ष है।', tags: ['Polity'] },
+  { id: 'gk-24', subjectId: 'gk', questionText: 'बाणभट्ट किसके दरबारी कवि थे?', options: ['चंद्रगुप्त मौर्य', 'हर्षवर्धन', 'अशोक', 'कनिष्क'], correctAnswer: 'हर्षवर्धन', explanation: 'बाणभट्ट राजा हर्षवर्धन के दरबारी कवि थे।', tags: ['History'] },
+  { id: 'gk-25', subjectId: 'gk', questionText: 'सूर्य के प्रकाश को पृथ्वी तक पहुँचने में कितना समय लगता है?', options: ['5 मिनट', '8 मिनट', '12 मिनट', '15 मिनट'], correctAnswer: '8 मिनट', explanation: 'लगभग 8 मिनट 20 सेकंड का समय लगता है।', tags: ['Science'] },
 
-  // Hindi Questions - Professional Level (20 Questions)
+  // Hindi Questions (25 Professional Questions)
   { id: 'h1', subjectId: 'hindi', questionText: '‘दो वर्णों के मेल से होने वाले विकार’ को क्या कहते हैं?', options: ['संधि', 'समास', 'उपसर्ग', 'प्रत्यय'], correctAnswer: 'संधि', explanation: 'वर्णों के मेल को संधि कहते हैं।', tags: ['Sandhi'] },
   { id: 'h2', subjectId: 'hindi', questionText: '‘पवन’ शब्द का संधि विच्छेद क्या होगा?', options: ['प + वन', 'पा + वन', 'पो + अन', 'पौ + अन'], correctAnswer: 'पो + अन', explanation: 'यह अयादि संधि का उदाहरण है।', tags: ['Sandhi'] },
   { id: 'h3', subjectId: 'hindi', questionText: '‘पीताम्बर’ में कौन सा समास है?', options: ['तत्पुरुष', 'अव्ययीभाव', 'बहुव्रीहि', 'द्विगु'], correctAnswer: 'बहुव्रीहि', explanation: 'पीताम्बर (पीला है अम्बर जिसका अर्थात कृष्ण)।', tags: ['Samas'] },
@@ -87,8 +92,13 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'h18', subjectId: 'hindi', questionText: '‘तरणि तनूजा तट तमाल’ में कौन सा अलंकार है?', options: ['अनुप्रास', 'यमक', 'रूपक', 'श्लेष'], correctAnswer: 'अनुप्रास', explanation: 'त वर्ण की आवृत्ति हो रही है।', tags: ['Alankar'] },
   { id: 'h19', subjectId: 'hindi', questionText: '‘अरण्य रोदन’ मुहावरे का अर्थ है?', options: ['व्यर्थ प्रयास', 'चुप रहना', 'रोते रहना', 'जंगल में रहना'], correctAnswer: 'व्यर्थ प्रयास', explanation: 'ऐसा रोना जिस पर कोई ध्यान न दे।', tags: ['Muhavare'] },
   { id: 'h20', subjectId: 'hindi', questionText: '‘पुरस्कार’ का संधि विच्छेद क्या होगा?', options: ['पुर: + कार', 'पुरस + कार', 'पुरा + कार', 'पुर + कार'], correctAnswer: 'पुर: + कार', explanation: 'यह विसर्ग संधि का उदाहरण है।', tags: ['Sandhi'] },
+  { id: 'h21', subjectId: 'hindi', questionText: '‘अन्वेषण’ का शुद्ध संधि विच्छेद है?', options: ['अनु + एषण', 'अन्वे + षण', 'अन + एषण', 'अनु + ऐषण'], correctAnswer: 'अनु + एषण', explanation: 'यह यण संधि का उदाहरण है।', tags: ['Sandhi'] },
+  { id: 'h22', subjectId: 'hindi', questionText: '‘नयन’ का शुद्ध संधि विच्छेद है?', options: ['ने + अन', 'न + यन', 'नै + अन', 'ने + अयन'], correctAnswer: 'ने + अन', explanation: 'यह अयादि संधि का उदाहरण है।', tags: ['Sandhi'] },
+  { id: 'h23', subjectId: 'hindi', questionText: '‘चतुष्पाद’ में कौन सा समास है?', options: ['द्विगु', 'द्वंद्व', 'तत्पुरुष', 'अव्ययीभाव'], correctAnswer: 'द्विगु', explanation: 'चार पैरों का समूह - संख्यावाचक विशेषण।', tags: ['Samas'] },
+  { id: 'h24', subjectId: 'hindi', questionText: '‘आस्तीन का सांप’ मुहावरे का अर्थ है?', options: ['धोखेबाज मित्र', 'जहरीला होना', 'बहुत प्यारा होना', 'अदृश्य शत्रु'], correctAnswer: 'धोखेबाज मित्र', explanation: 'निकट का मित्र जो धोखा दे।', tags: ['Muhavare'] },
+  { id: 'h25', subjectId: 'hindi', questionText: '‘हवा से बातें करना’ मुहावरे का अर्थ है?', options: ['बहुत तेज दौड़ना', 'हवा में उड़ना', 'मजाक करना', 'घमंड करना'], correctAnswer: 'बहुत तेज दौड़ना', explanation: 'अत्यंत तीव्र गति से चलना।', tags: ['Muhavare'] },
 
-  // Mathematics Questions (20 Questions)
+  // Mathematics Questions (25 Professional Questions)
   { id: 'm1', subjectId: 'math', questionText: 'यदि किसी वस्तु का क्रय मूल्य 200 रुपये है और उसे 250 रुपये में बेचा जाता है, तो लाभ प्रतिशत क्या होगा?', options: ['20%', '25%', '30%', '15%'], correctAnswer: '25%', explanation: 'लाभ = 50. लाभ% = (50/200)*100 = 25%.', tags: ['Profit/Loss'] },
   { id: 'm2', subjectId: 'math', questionText: '10, 20 और 30 का लघुत्तम समापवर्त्य (LCM) क्या होगा?', options: ['30', '40', '60', '90'], correctAnswer: '60', explanation: '60 वह छोटी संख्या है जो तीनों से विभाज्य है।', tags: ['Numbers'] },
   { id: 'm3', subjectId: 'math', questionText: 'एक वृत्त की त्रिज्या 7 सेमी है, तो उसका क्षेत्रफल क्या होगा? (π = 22/7)', options: ['154 sq cm', '44 sq cm', '144 sq cm', '150 sq cm'], correctAnswer: '154 sq cm', explanation: 'Area = πr² = (22/7)*7*7 = 154.', tags: ['Geometry'] },
@@ -109,8 +119,13 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'm18', subjectId: 'math', questionText: '10 मीटर/सेकंड की चाल से 180 मीटर लंबी ट्रेन खंभे को पार करेगी:', options: ['10s', '15s', '18s', '20s'], correctAnswer: '18s', explanation: '180/10 = 18.', tags: ['Speed'] },
   { id: 'm19', subjectId: 'math', questionText: 'प्रथम 10 विषम संख्याओं का योग क्या होगा?', options: ['100', '110', '120', '90'], correctAnswer: '100', explanation: 'Sum = n² = 10² = 100.', tags: ['Numbers'] },
   { id: 'm20', subjectId: 'math', questionText: 'यदि 12 संतरों का मूल्य 60 रुपये है, तो 5 संतरों का मूल्य क्या होगा?', options: ['20', '25', '30', '15'], correctAnswer: '25', explanation: '1 संतरा = 5 रुपये, 5 संतरे = 25 रुपये।', tags: ['Misc'] },
+  { id: 'm21', subjectId: 'math', questionText: 'किसी संख्या का 40%, 120 है। वह संख्या क्या है?', options: ['200', '300', '400', '500'], correctAnswer: '300', explanation: 'x * 0.4 = 120 => x = 300.', tags: ['Percent'] },
+  { id: 'm22', subjectId: 'math', questionText: 'दो संख्याओं का म.स. (HCF) 12 है और उनका ल.स. (LCM) 72 है। यदि एक संख्या 24 है, तो दूसरी क्या है?', options: ['36', '48', '60', '72'], correctAnswer: '36', explanation: 'LCM * HCF = a * b => 72 * 12 = 24 * b => b = 36.', tags: ['Numbers'] },
+  { id: 'm23', subjectId: 'math', questionText: 'एक गोले का व्यास 14 सेमी है, उसका पृष्ठीय क्षेत्रफल क्या होगा?', options: ['616 sq cm', '154 sq cm', '308 sq cm', '440 sq cm'], correctAnswer: '616 sq cm', explanation: 'Area = 4πr² = 4 * (22/7) * 7 * 7 = 616.', tags: ['Geometry'] },
+  { id: 'm24', subjectId: 'math', questionText: '8, 12, 16 और 20 का औसत क्या है?', options: ['12', '14', '15', '16'], correctAnswer: '14', explanation: '(8+12+16+20)/4 = 56/4 = 14.', tags: ['Average'] },
+  { id: 'm25', subjectId: 'math', questionText: '25% का 25% कितना होगा?', options: ['0.0625', '0.625', '6.25', '62.5'], correctAnswer: '0.0625', explanation: '0.25 * 0.25 = 0.0625.', tags: ['Percent'] },
 
-  // Reasoning Questions (20 Questions)
+  // Reasoning Questions (25 Professional Questions)
   { id: 'r1', subjectId: 'reasoning', questionText: 'यदि कूट भाषा में "APPLE" को "EQQPI" लिखा जाता है, तो "ORANGE" को क्या लिखा जाएगा?', options: ['SVETIK', 'SWEUJK', 'SVEUJK', 'TVETIK'], correctAnswer: 'SVEUJK', explanation: 'प्रत्येक अक्षर में +4 का पैटर्न है।', tags: ['Coding'] },
   { id: 'r2', subjectId: 'reasoning', questionText: 'विषम शब्द चुनिए:', options: ['आंख', 'कान', 'नाक', 'हाथ'], correctAnswer: 'हाथ', explanation: 'हाथ ज्ञानेंद्रिय नहीं है।', tags: ['Odd'] },
   { id: 'r3', subjectId: 'reasoning', questionText: 'श्रृंखला पूर्ण करें: 2, 6, 12, 20, 30, ?', options: ['40', '42', '44', '46'], correctAnswer: '42', explanation: '+4, +6, +8, +10, +12 पैटर्न।', tags: ['Series'] },
@@ -131,6 +146,11 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'r18', subjectId: 'reasoning', questionText: 'विषम चुनिए:', options: ['शेर', 'बाघ', 'चीता', 'गाय'], correctAnswer: 'गाय', explanation: 'गाय शाकाहारी है।', tags: ['Odd'] },
   { id: 'r19', subjectId: 'reasoning', questionText: 'श्रृंखला: 1, 4, 9, 16, 25, ?', options: ['30', '35', '36', '40'], correctAnswer: '36', explanation: '6² = 36.', tags: ['Series'] },
   { id: 'r20', subjectId: 'reasoning', questionText: 'यदि उत्तर को पूर्व कहा जाए, तो पश्चिम को क्या कहेंगे?', options: ['उत्तर', 'दक्षिण', 'पूर्व', 'पश्चिम'], correctAnswer: 'उत्तर', explanation: '90 डिग्री दक्षिणावर्त घुमाव।', tags: ['Direction'] },
+  { id: 'r21', subjectId: 'reasoning', questionText: 'किसी कूट भाषा में "TEN" को "26" लिखा जाता है, तो "NET" को क्या लिखा जाएगा?', options: ['26', '24', '22', '20'], correctAnswer: '26', explanation: 'अक्षरों का योग समान रहेगा।', tags: ['Coding'] },
+  { id: 'r22', subjectId: 'reasoning', questionText: 'लुप्त पद ज्ञात करें: ABC, FGH, KLM, ?', options: ['PQR', 'QRS', 'OPQ', 'STU'], correctAnswer: 'PQR', explanation: '+5 अक्षरों का गैप।', tags: ['Series'] },
+  { id: 'r23', subjectId: 'reasoning', questionText: 'किताब : पन्ने :: महाद्वीप : ?', options: ['जंगल', 'देश', 'नदी', 'समुद्र'], correctAnswer: 'देश', explanation: 'पन्ने किताब का हिस्सा हैं, देश महाद्वीप का।', tags: ['Analogy'] },
+  { id: 'r24', subjectId: 'reasoning', questionText: 'विषम चुनिए:', options: ['जनवरी', 'मई', 'अगस्त', 'सितंबर'], correctAnswer: 'सितंबर', explanation: 'सितंबर में 30 दिन हैं, बाकी में 31।', tags: ['Odd'] },
+  { id: 'r25', subjectId: 'reasoning', questionText: 'यदि 12 मार्च को रविवार है, तो 25 मार्च को क्या होगा?', options: ['शनिवार', 'रविवार', 'सोमवार', 'मंगलवार'], correctAnswer: 'शनिवार', explanation: '13 दिन का अंतर = 6 शेष दिन। रवि + 6 = शनि।', tags: ['Calendar'] },
 ];
 
 export interface LeaderboardEntry {

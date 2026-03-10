@@ -2,8 +2,7 @@
 'use client';
 /**
  * @fileOverview Professional service for managing mock test questions.
- * Handles subject-specific question banks, user-specific history tracking,
- * and automatic AI-powered refills with robust scaling logic.
+ * Implements a strict no-repeat logic by deterministically excluding seen question IDs.
  */
 
 import { 
@@ -21,7 +20,7 @@ import { Question, MOCK_QUESTIONS } from '@/lib/mock-data';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const QUESTIONS_PER_TEST = 20;
-const REFILL_THRESHOLD = 500; // Generate more questions when available unseen drops below 500 to reach 5000+ target
+const REFILL_THRESHOLD = 50; // Generate more questions when available unseen drops below 50
 
 const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   gk: 'gk_questions',
@@ -84,7 +83,6 @@ async function saveQuestionsToDb(db: Firestore, collectionName: string, subjectI
 
 /**
  * Main entry point for fetching test questions with a strict NO-REPEAT policy.
- * Optimized for scaling to 5,000+ questions.
  */
 export async function getMockTestQuestions(
   db: Firestore, 
@@ -95,7 +93,7 @@ export async function getMockTestQuestions(
   const collectionName = SUBJECT_COLLECTION_MAP[subjectId];
   if (!collectionName) throw new Error(`Invalid subject ID: ${subjectId}`);
 
-  // 1. Get ALL history (User-based or Session-based)
+  // 1. Fetch ALL history for this user and subject to ensure deterministic exclusion
   let seenIds = new Set<string>();
   let historySnap: any = null;
 
@@ -113,25 +111,26 @@ export async function getMockTestQuestions(
     }
   }
 
-  // 2. Fetch all current questions from DB (up to 5000)
+  // 2. Fetch current questions from the subject's collection (limit to 5000 as per requirement)
   const questionsRef = collection(db, collectionName);
   const questionsSnap = await getDocs(query(questionsRef, limit(5000))); 
   const dbQuestions = questionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Question));
   
-  // 3. Combine with static mock data
+  // 3. Combine with high-quality static mock data
   const staticPool = MOCK_QUESTIONS.filter(q => q.subjectId === subjectId);
   const totalPool = [...dbQuestions, ...staticPool];
   
-  // De-duplicate total pool by ID to be safe
+  // De-duplicate by ID for internal safety
   const uniquePoolMap = new Map();
   totalPool.forEach(q => uniquePoolMap.set(q.id, q));
   const finalPool = Array.from(uniquePoolMap.values());
 
+  // 4. Calculate available unseen pool
   let availableUnseen = finalPool.filter(q => !seenIds.has(q.id));
 
-  // 4. Proactive AI Refill Logic - Build towards 5000+ per subject
-  if (finalPool.length < 5000) {
-     // Trigger generation in background to grow the collection
+  // 5. Proactive AI Refill & Exhaustion Management
+  // If unseen pool is critically low, trigger background growth
+  if (availableUnseen.length < REFILL_THRESHOLD && finalPool.length < 5000) {
      generateNewQuestions(subjectId, subjectName, 30).then(newBatch => {
        if (newBatch.length > 0) {
          saveQuestionsToDb(db, collectionName, subjectId, newBatch);
@@ -139,29 +138,43 @@ export async function getMockTestQuestions(
      });
   }
 
-  // 5. Final fallback: If unseen is still less than 20, reset history to allow a fresh cycle
+  // If we literally don't have enough unseen questions to form a test (20)
   if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.warn(`Exhausted available unique questions for ${subjectId}. Resetting history for new cycle.`);
-    if (userId && historySnap) {
-      const batch = writeBatch(db);
-      historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
-      await batch.commit();
-    } else if (typeof window !== 'undefined') {
-      sessionStorage.removeItem(`guest_history_${subjectId}`);
+    console.warn(`Exhausted all available unique questions for ${subjectId}. A cycle reset is required.`);
+    
+    // Only reset if we actually have questions in the pool.
+    if (finalPool.length >= QUESTIONS_PER_TEST) {
+       if (userId && historySnap) {
+         const batch = writeBatch(db);
+         historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
+         await batch.commit();
+       } else if (typeof window !== 'undefined') {
+         sessionStorage.removeItem(`guest_history_${subjectId}`);
+       }
+       availableUnseen = finalPool;
+    } else {
+       // Truly empty? Generate immediately and wait.
+       const emergencyBatch = await generateNewQuestions(subjectId, subjectName, 20);
+       if (emergencyBatch.length > 0) {
+         await saveQuestionsToDb(db, collectionName, subjectId, emergencyBatch);
+         availableUnseen = emergencyBatch;
+       } else {
+         // Ultimate fallback: Use static pool even if seen
+         availableUnseen = staticPool;
+       }
     }
-    availableUnseen = finalPool;
   }
 
-  // 6. Select 20 Random Questions
+  // 6. Select 20 Random Questions from the UNSEEN set
   const shuffled = [...availableUnseen];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   
-  const selected = shuffled.slice(0, QUESTIONS_PER_TEST);
+  const selected = shuffled.slice(0, Math.min(QUESTIONS_PER_TEST, shuffled.length));
 
-  // 7. Save to History (Non-blocking)
+  // 7. Log selected questions to History immediately (Non-blocking)
   if (userId) {
     selected.forEach(q => {
       addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
