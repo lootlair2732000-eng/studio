@@ -10,7 +10,10 @@
     "build": "NODE_ENV=production next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "static-export": "next build",
+    "android:sync": "npx cap sync",
+    "android:open": "npx cap open android"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",

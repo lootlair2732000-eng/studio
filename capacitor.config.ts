@@ -7,10 +7,7 @@ const config: CapacitorConfig = {
   webDir: 'out',
   bundledWebRuntime: false,
   server: {
-    androidScheme: 'https',
-    // Point to your hosted URL if you don't want to use static export
-    // url: 'https://your-app-url.web.app',
-    // cleartext: true
+    androidScheme: 'https'
   }
 };
 
