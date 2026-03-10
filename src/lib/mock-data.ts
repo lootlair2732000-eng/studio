@@ -44,7 +44,7 @@ export const EXAM_CATEGORIES: ExamCategory[] = [
 ];
 
 export const MOCK_QUESTIONS: Question[] = [
-  // GK Questions (25+ Professional Questions)
+  // GK Questions (30+ Professional Questions)
   { id: 'gk-01', subjectId: 'gk', questionText: 'भारतीय संविधान का कौन सा अनुच्छेद अस्पृश्यता के उन्मूलन से संबंधित है?', options: ['अनुच्छेद 14', 'अनुच्छेद 15', 'अनुच्छेद 17', 'अनुच्छेद 19'], correctAnswer: 'अनुच्छेद 17', explanation: 'अनुच्छेद 17 अस्पृश्यता को समाप्त करता है।', tags: ['Polity'] },
   { id: 'gk-02', subjectId: 'gk', questionText: 'सत्यमेव जयते किस उपनिषद से लिया गया है?', options: ['कठोपनिषद', 'मुण्डकोपनिषद', 'छान्दोग्य उपनिषद', 'इनमें से कोई नहीं'], correctAnswer: 'मुण्डकोपनिषद', explanation: 'यह मुण्डकोपनिषद से लिया गया है।', tags: ['History'] },
   { id: 'gk-03', subjectId: 'gk', questionText: 'विटामिन C का रासायनिक नाम क्या है?', options: ['रेटिनॉल', 'एस्कॉर्बिक एसिड', 'कैल्सीफेरॉल', 'टोकोफेरॉल'], correctAnswer: 'एस्कॉर्बिक एसिड', explanation: 'विटामिन C को एस्कॉर्बिक एसिड कहा जाता है।', tags: ['Science'] },
@@ -70,6 +70,11 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'gk-23', subjectId: 'gk', questionText: 'सूर्य की ऊर्जा का मुख्य स्रोत क्या है?', options: ['नाभिकीय विखंडन', 'नाभिकीय संलयन', 'कोयला दहन', 'इनमें से कोई नहीं'], correctAnswer: 'नाभिकीय संलयन', explanation: 'हाइड्रोजन का हीलियम में संलयन सूर्य की ऊर्जा का आधार है।', tags: ['Science'] },
   { id: 'gk-24', subjectId: 'gk', questionText: 'अकबरनामा की रचना किसने की थी?', options: ['बीरबल', 'अकबर', 'अबुल फजल', 'फैजी'], correctAnswer: 'अबुल फजल', explanation: 'अबुल फजल ने अकबर के शासनकाल का इतिहास अकबरनामा लिखा।', tags: ['History'] },
   { id: 'gk-25', subjectId: 'gk', questionText: 'विश्व का सबसे बड़ा महाद्वीप कौन सा है?', options: ['अफ्रीका', 'एशिया', 'यूरोप', 'उत्तरी अमेरिका'], correctAnswer: 'एशिया', explanation: 'एशिया विश्व का सबसे बड़ा और सबसे अधिक जनसंख्या वाला महाद्वीप है।', tags: ['Geography'] },
+  { id: 'gk-26', subjectId: 'gk', questionText: 'भारत की कोकिला (Nightingale of India) किसे कहा जाता है?', options: ['लता मंगेशकर', 'सरोजिनी नायडू', 'आशा भोसले', 'पी.टी. उषा'], correctAnswer: 'सरोजिनी नायडू', explanation: 'सरोजिनी नायडू को भारत की कोकिला कहा जाता है।', tags: ['History'] },
+  { id: 'gk-27', subjectId: 'gk', questionText: 'भारत का राष्ट्रीय जलीय जीव कौन सा है?', options: ['मगरमच्छ', 'कछुआ', 'गंगा डॉल्फिन', 'मछली'], correctAnswer: 'गंगा डॉल्फिन', explanation: 'गंगा डॉल्फिन भारत का राष्ट्रीय जलीय जीव है।', tags: ['Environment'] },
+  { id: 'gk-28', subjectId: 'gk', questionText: 'किस ग्रह को "लाल ग्रह" के नाम से जाना जाता है?', options: ['शुक्र', 'मंगल', 'शनि', 'बृहस्पति'], correctAnswer: 'मंगल', explanation: 'मंगल को लाल ग्रह कहा जाता है क्योंकि इसकी सतह पर आयरन ऑक्साइड प्रचुर मात्रा में है।', tags: ['Science'] },
+  { id: 'gk-29', subjectId: 'gk', questionText: 'राज्यसभा के सदस्यों का कार्यकाल कितने वर्षों का होता है?', options: ['4 वर्ष', '5 वर्ष', '6 वर्ष', '2 वर्ष'], correctAnswer: '6 वर्ष', explanation: 'राज्यसभा एक स्थायी सदन है और इसके सदस्यों का कार्यकाल 6 वर्ष का होता है।', tags: ['Polity'] },
+  { id: 'gk-30', subjectId: 'gk', questionText: 'राष्ट्रीय एकता दिवस कब मनाया जाता है?', options: ['31 अक्टूबर', '15 अगस्त', '26 जनवरी', '2 अक्टूबर'], correctAnswer: '31 अक्टूबर', explanation: 'सरदार वल्लभभाई पटेल की जयंती पर 31 अक्टूबर को मनाया जाता है।', tags: ['GK'] },
 
   // Hindi Questions
   { id: 'h-01', subjectId: 'hindi', questionText: '‘दो वर्णों के मेल से होने वाले विकार’ को क्या कहते हैं?', options: ['संधि', 'समास', 'उपसर्ग', 'प्रत्यय'], correctAnswer: 'संधि', explanation: 'वर्णों के मेल को संधि कहते हैं।', tags: ['Grammar'] },
@@ -97,6 +102,11 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'h-23', subjectId: 'hindi', questionText: '‘साधु’ का स्त्रीलिंग रूप है:', options: ['साधुनी', 'साध्वी', 'साधुइन', 'साध्वीनी'], correctAnswer: 'साध्वी', explanation: 'साधु का स्त्रीलिंग साध्वी होता है।', tags: ['Grammar'] },
   { id: 'h-24', subjectId: 'hindi', questionText: '‘उत्कर्ष’ का विलोम शब्द है:', options: ['अपकर्ष', 'पतन', 'अवनति', 'भ्रष्ट'], correctAnswer: 'अपकर्ष', explanation: 'उत्कर्ष का सही विलोम अपकर्ष है।', tags: ['Vocabulary'] },
   { id: 'h-25', subjectId: 'hindi', questionText: '‘रामचरितमानस’ किस भाषा में लिखा गया है?', options: ['भोजपुरी', 'ब्रजभाषा', 'अवधी', 'खड़ी बोली'], correctAnswer: 'अवधी', explanation: 'तुलसीदास जी ने रामचरितमानस अवधी भाषा में लिखी है।', tags: ['Literature'] },
+  { id: 'h-26', subjectId: 'hindi', questionText: '‘पृथ्वी’ का पर्यायवाची शब्द है:', options: ['वसुधा', 'सरिता', 'तटिनी', 'गिरि'], correctAnswer: 'वसुधा', explanation: 'वसुधा पृथ्वी का पर्यायवाची है।', tags: ['Vocabulary'] },
+  { id: 'h-27', subjectId: 'hindi', questionText: '‘अल्पज्ञ’ का विलोम शब्द है:', options: ['ज्ञानी', 'बहुज्ञ', 'विद्वान', 'सर्वज्ञ'], correctAnswer: 'बहुज्ञ', explanation: 'अल्पज्ञ का सही विलोम बहुज्ञ होता है।', tags: ['Vocabulary'] },
+  { id: 'h-28', subjectId: 'hindi', questionText: '‘हाथ मलना’ मुहावरे का अर्थ है:', options: ['पछताना', 'हाथ धोना', 'खुजली होना', 'मेहनत करना'], correctAnswer: 'पछताना', explanation: 'हाथ मलने का अर्थ पछताना है।', tags: ['Idioms'] },
+  { id: 'h-29', subjectId: 'hindi', questionText: '‘यथाशक्ति’ में कौन सा समास है?', options: ['तत्पुरुष', 'अव्ययीभाव', 'बहुव्रीहि', 'द्विगु'], correctAnswer: 'अव्ययीभाव', explanation: 'यथाशक्ति (शक्ति के अनुसार)।', tags: ['Grammar'] },
+  { id: 'h-30', subjectId: 'hindi', questionText: '‘जंगल’ का पर्यायवाची शब्द है:', options: ['प्रमोद', 'विश्रांति', 'कानन', 'अम्बर'], correctAnswer: 'कानन', explanation: 'कानन जंगल का पर्यायवाची है।', tags: ['Vocabulary'] },
 
   // Math Questions
   { id: 'm-01', subjectId: 'math', questionText: 'यदि किसी वस्तु का क्रय मूल्य 200 रुपये है और उसे 250 रुपये में बेचा जाता है, तो लाभ प्रतिशत क्या होगा?', options: ['20%', '25%', '30%', '15%'], correctAnswer: '25%', explanation: 'लाभ = 50. लाभ% = (50/200)*100 = 25%.', tags: ['Arithmetic'] },
@@ -104,7 +114,7 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'm-03', subjectId: 'math', questionText: 'एक वृत्त की त्रिज्या 7 सेमी है, उसका क्षेत्रफल क्या होगा? (π = 22/7)', options: ['154 sq cm', '44 sq cm', '49 sq cm', '121 sq cm'], correctAnswer: '154 sq cm', explanation: 'Area = πr² = (22/7)*7*7 = 154.', tags: ['Geometry'] },
   { id: 'm-04', subjectId: 'math', questionText: '0.003 * 0.02 का मान क्या है?', options: ['0.06', '0.006', '0.0006', '0.00006'], correctAnswer: '0.00006', explanation: '3*2=6, और 5 दशमलव स्थान होने चाहिए।', tags: ['Calculation'] },
   { id: 'm-05', subjectId: 'math', questionText: '500 का 20% का 10% कितना होगा?', options: ['100', '20', '10', '5'], correctAnswer: '10', explanation: '500 का 20% = 100, और 100 का 10% = 10।', tags: ['Arithmetic'] },
-  { id: 'm-06', subjectId: 'math', questionText: 'यदि x + y = 10 और x - y = 4 है, तो x का मान क्या है?', options: ['6', '7', '8', '9'], correctAnswer: '7', explanation: 'दोनों समीकरणों को जोड़ने पर: 2x = 14, इसलिए x = 7।', tags: ['Algebra'] },
+  { id: 'm-06', subjectId: 'math', questionText: 'यदि x + y = 10 and x - y = 4 है, तो x का मान क्या है?', options: ['6', '7', '8', '9'], correctAnswer: '7', explanation: 'दोनों समीकरणों को जोड़ने पर: 2x = 14, इसलिए x = 7।', tags: ['Algebra'] },
   { id: 'm-07', subjectId: 'math', questionText: 'प्रथम 5 अभाज्य संख्याओं का औसत क्या है?', options: ['5', '5.2', '5.4', '5.6'], correctAnswer: '5.6', explanation: '(2+3+5+7+11)/5 = 28/5 = 5.6.', tags: ['Average'] },
   { id: 'm-08', subjectId: 'math', questionText: '800 रुपये पर 5% वार्षिक दर से 2 वर्ष का साधारण ब्याज क्या होगा?', options: ['40', '80', '100', '160'], correctAnswer: '80', explanation: 'ब्याज = (P*R*T)/100 = (800*5*2)/100 = 80।', tags: ['Interest'] },
   { id: 'm-09', subjectId: 'math', questionText: 'एक आयत की लंबाई 10 मीटर और चौड़ाई 8 मीटर है, उसका परिमाप क्या है?', options: ['18', '36', '80', '40'], correctAnswer: '36', explanation: 'परिमाप = 2(L+B) = 2(10+8) = 36।', tags: ['Geometry'] },
@@ -124,6 +134,11 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'm-23', subjectId: 'math', questionText: 'यदि a:b = 2:3 और b:c = 4:5 है, तो a:c क्या है?', options: ['8:15', '2:5', '4:15', '10:12'], correctAnswer: '8:15', explanation: 'a/c = (a/b)*(b/c) = (2/3)*(4/5) = 8/15।', tags: ['Ratio'] },
   { id: 'm-24', subjectId: 'math', questionText: 'एक समकोण त्रिभुज का आधार 3 सेमी और लंब 4 सेमी है, उसका कर्ण क्या होगा?', options: ['5', '6', '7', '25'], correctAnswer: '5', explanation: 'कर्ण = √(3² + 4²) = 5।', tags: ['Geometry'] },
   { id: 'm-25', subjectId: 'math', questionText: 'किसी संख्या के 3/4 का मान 60 है, वह संख्या क्या है?', options: ['80', '100', '120', '45'], correctAnswer: '80', explanation: 'x * (3/4) = 60 => x = 80।', tags: ['Arithmetic'] },
+  { id: 'm-26', subjectId: 'math', questionText: 'यदि 15 वस्तुओं का क्रय मूल्य 12 वस्तुओं के विक्रय मूल्य के बराबर है, तो लाभ% ज्ञात करें?', options: ['20%', '25%', '30%', '15%'], correctAnswer: '25%', explanation: 'लाभ% = (15-12)/12 * 100 = 25%.', tags: ['Arithmetic'] },
+  { id: 'm-27', subjectId: 'math', questionText: '7, 8, 9, 10, 11 का औसत क्या है?', options: ['8', '9', '10', '11'], correctAnswer: '9', explanation: 'लगातार संख्याओं का औसत बीच की संख्या होती है।', tags: ['Average'] },
+  { id: 'm-28', subjectId: 'math', questionText: 'एक बेलन की त्रिज्या 7 सेमी और ऊंचाई 10 सेमी है। उसका आयतन क्या होगा?', options: ['1540', '770', '154', '440'], correctAnswer: '1540', explanation: 'Volume = πr²h = (22/7)*7*7*10 = 1540.', tags: ['Geometry'] },
+  { id: 'm-29', subjectId: 'math', questionText: 'यदि 5x = 45, तो 2x + 10 का मान क्या होगा?', options: ['20', '28', '30', '18'], correctAnswer: '28', explanation: 'x = 9, तो 2(9) + 10 = 18 + 10 = 28.', tags: ['Algebra'] },
+  { id: 'm-30', subjectId: 'math', questionText: 'किसी संख्या का 1/3 भाग 25 है। उस संख्या का 50% क्या होगा?', options: ['37.5', '75', '50', '25'], correctAnswer: '37.5', explanation: 'संख्या = 75, 75 का 50% = 37.5.', tags: ['Arithmetic'] },
 
   // Reasoning Questions
   { id: 'r-01', subjectId: 'reasoning', questionText: 'यदि कूट भाषा में "APPLE" को "EQQPI" लिखा जाता है, तो "ORANGE" को क्या लिखा जाएगा?', options: ['SVETIK', 'SWEUJK', 'SVEUJK', 'TVETIK'], correctAnswer: 'SVEUJK', explanation: 'प्रत्येक अक्षर में +4 का पैटर्न है।', tags: ['Coding'] },
@@ -151,6 +166,11 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'r-23', subjectId: 'reasoning', questionText: 'यदि \'A\' का अर्थ \'जोड़\', \'B\' का \'घटाव\' है, तो 10A5B3 का मान क्या होगा?', options: ['12', '18', '8', '15'], correctAnswer: '12', explanation: '10 + 5 - 3 = 12.', tags: ['Logic'] },
   { id: 'r-24', subjectId: 'reasoning', questionText: '6, 11, 21, 36, 56, ?', options: ['66', '76', '81', '86'], correctAnswer: '81', explanation: 'अंतर: +5, +10, +15, +20, +25.', tags: ['Series'] },
   { id: 'r-25', subjectId: 'reasoning', questionText: 'यदि उत्तर को पूर्व कहा जाए, तो दक्षिण को क्या कहा जाएगा?', options: ['पश्चिम', 'उत्तर', 'पूर्व', 'दक्षिण'], correctAnswer: 'पश्चिम', explanation: 'दिशाओं को 90 डिग्री घड़ी की दिशा में घुमाया गया है।', tags: ['Direction'] },
+  { id: 'r-26', subjectId: 'reasoning', questionText: 'A, B का भाई है। C, A की माँ है। D, C का पिता है। B, D की क्या है?', options: ['पोती', 'नाती', 'बेटी', 'बहन'], correctAnswer: 'नाती', explanation: 'B, C की संतान है और C के पिता D हैं।', tags: ['Blood Relation'] },
+  { id: 'r-27', subjectId: 'reasoning', questionText: 'विषम संख्या चुनें: 13, 17, 23, 27', options: ['13', '17', '23', '27'], correctAnswer: '27', explanation: '27 भाज्य संख्या है, बाकी सब अभाज्य हैं।', tags: ['Numbers'] },
+  { id: 'r-28', subjectId: 'reasoning', questionText: 'यदि आज रविवार है, तो आज से 22वाँ दिन कौन सा होगा?', options: ['रविवार', 'सोमवार', 'मंगलवार', 'शनिवार'], correctAnswer: 'सोमवार', explanation: '22/7 शेष 1। रविवार + 1 दिन = सोमवार।', tags: ['Calendar'] },
+  { id: 'r-29', subjectId: 'reasoning', questionText: 'COFFEE : FFFFFF :: TEA : ?', options: ['UUU', 'TTT', 'SSS', 'VVV'], correctAnswer: 'TTT', explanation: 'प्रत्येक अक्षर को उसके अगले अक्षर से बदला गया है (पैटर्न आधारित)।', tags: ['Analogy'] },
+  { id: 'r-30', subjectId: 'reasoning', questionText: 'श्रेणी पूर्ण करें: Z, X, V, T, ?', options: ['R', 'S', 'Q', 'P'], correctAnswer: 'R', explanation: 'पैटर्न: -2 (अक्षर पीछे जाना)।', tags: ['Series'] },
 
   // Current Affairs Questions
   { id: 'ca-01', subjectId: 'current-affairs', questionText: 'हाल ही में किस राज्य सरकार ने "नमो शेतकरी महासंमान निधि योजना" शुरू की है?', options: ['मध्य प्रदेश', 'महाराष्ट्र', 'गुजरात', 'उत्तर प्रदेश'], correctAnswer: 'महाराष्ट्र', explanation: 'महाराष्ट्र सरकार ने किसानों को वित्तीय सहायता देने के लिए यह योजना शुरू की है।', tags: ['Government Schemes'] },
@@ -165,14 +185,9 @@ export const MOCK_QUESTIONS: Question[] = [
   { id: 'ca-10', subjectId: 'current-affairs', questionText: 'चंद्रयान-3 मिशन के प्रज्ञान रोवर ने चंद्रमा के दक्षिण ध्रुव पर किसकी उपस्थिति की पुष्टि की है?', options: ['सल्फर', 'सोना', 'चांदी', 'तांबा'], correctAnswer: 'सल्फर', explanation: 'प्रज्ञान रोवर ने चंद्रमा पर सल्फर और अन्य तत्वों की पुष्टि की।', tags: ['Science'] },
   { id: 'ca-11', subjectId: 'current-affairs', questionText: 'G20 शिखर सम्मेलन 2023 का आयोजन किस शहर में हुआ था?', options: ['मुंबई', 'नई दिल्ली', 'बेंगलुरु', 'हैदराबाद'], correctAnswer: 'नई दिल्ली', explanation: 'G20 2023 का आयोजन नई दिल्ली में हुआ था।', tags: ['International'] },
   { id: 'ca-12', subjectId: 'current-affairs', questionText: 'हाल ही में किसे भारत रत्न 2024 देने की घोषणा की गई है?', options: ['लालकृष्ण आडवाणी', 'कर्पूरी ठाकुर', 'चौधरी चरण सिंह', 'उपरोक्त सभी'], correctAnswer: 'उपरोक्त सभी', explanation: '2024 में कुल 5 व्यक्तियों को भारत रत्न दिया गया है।', tags: ['Awards'] },
-  { id: 'ca-13', subjectId: 'current-affairs', questionText: 'नीति आयोग के वर्तमान CEO कौन हैं?', options: ['सुमन बेरी', 'बी.वी.आर. सुब्रमण्यम', 'परमेश्वरन अय्यर', 'अमिताभ कांत'], correctAnswer: 'बी.वी.आर. सुब्रमण्यम', explanation: 'सुब्रमण्यम नीति आयोग के वर्तमान CEO हैं।', tags: ['Appointments'] },
+  { id: 'ca-13', subjectId: 'current-affairs', questionText: 'नीति आयोग के वर्तमान CEO कौन हैं?', options: ['सुमन बेरी', 'बी.V.R. सुब्रमण्यम', 'परमेश्वरन अय्यर', 'अमिताभ कांत'], correctAnswer: 'बी.V.R. सुब्रमण्यम', explanation: 'सुब्रमण्यम नीति आयोग के वर्तमान CEO हैं।', tags: ['Appointments'] },
   { id: 'ca-14', subjectId: 'current-affairs', questionText: 'एशियाई खेल 2023 में भारत ने कुल कितने पदक जीते?', options: ['100', '107', '111', '95'], correctAnswer: '107', explanation: 'भारत ने पहली बार 100 का आंकड़ा पार करते हुए 107 पदक जीते।', tags: ['Sports'] },
   { id: 'ca-15', subjectId: 'current-affairs', questionText: 'ब्रिक्स (BRICS) में शामिल होने वाले नए सदस्य देशों की संख्या कितनी है?', options: ['4', '5', '6', '10'], correctAnswer: '5', explanation: '1 जनवरी 2024 से 5 नए देश ब्रिक्स में शामिल हुए।', tags: ['International'] },
-  { id: 'ca-16', subjectId: 'current-affairs', questionText: 'हाल ही में किसे दादा साहब फाल्के पुरस्कार 2023 दिया गया?', options: ['वहीदा रहमान', 'आशा पारेख', 'रजनीकांत', 'अमिताभ बच्चन'], correctAnswer: 'वहीदा रहमान', explanation: 'वहीदा रहमान को प्रतिष्ठित दादा साहब फाल्के पुरस्कार मिला।', tags: ['Awards'] },
-  { id: 'ca-17', subjectId: 'current-affairs', questionText: 'भारत का पहला ‘सौर शहर’ (Solar City) कौन सा बना है?', options: ['सांची', 'वाराणसी', 'पुणे', 'अहमदाबाद'], correctAnswer: 'सांची', explanation: 'मध्य प्रदेश का सांची भारत का पहला सौर शहर बना है।', tags: ['National'] },
-  { id: 'ca-18', subjectId: 'current-affairs', questionText: 'ग्लोबल हंगर इंडेक्स 2023 में भारत का स्थान क्या है?', options: ['101', '107', '111', '120'], correctAnswer: '111', explanation: 'भारत को 125 देशों में 111वें स्थान पर रखा गया है।', tags: ['Index'] },
-  { id: 'ca-19', subjectId: 'current-affairs', questionText: 'महिला आरक्षण विधेयक (नारी शक्ति वंदन अधिनियम) के तहत कितना आरक्षण दिया गया है?', options: ['25%', '33%', '50%', '30%'], correctAnswer: '33%', explanation: 'लोकसभा और विधानसभाओं में महिलाओं के लिए 33% आरक्षण का प्रावधान है।', tags: ['Polity'] },
-  { id: 'ca-20', subjectId: 'current-affairs', questionText: 'इसरो (ISRO) का सूर्य मिशन का नाम क्या है?', options: ['आदित्य-L1', 'भास्कर-1', 'सौर-यान', 'आदित्य-X'], correctAnswer: 'आदित्य-L1', explanation: 'आदित्य-L1 भारत का पहला सौर मिशन है।', tags: ['Science'] },
 ];
 
 export const CURRENT_AFFAIRS_NEWS = [

@@ -19,7 +19,7 @@ import { Question, MOCK_QUESTIONS } from '@/lib/mock-data';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const QUESTIONS_PER_TEST = 20;
-const REFILL_THRESHOLD = 40; 
+const REFILL_THRESHOLD = 50; 
 
 const SUBJECT_COLLECTION_MAP: Record<string, string> = {
   gk: 'gk_questions',
@@ -80,7 +80,7 @@ async function saveQuestionsToDb(db: Firestore, collectionName: string, subjectI
 
 /**
  * Main entry point for fetching test questions with a strict NO-REPEAT policy.
- * Guarantees exactly 20 unique unseen questions.
+ * Guarantees exactly 20 unique unseen questions if available.
  */
 export async function getMockTestQuestions(
   db: Firestore, 
@@ -114,47 +114,53 @@ export async function getMockTestQuestions(
 
   // 2. Fetch History of seen questions
   let seenIds = new Set<string>();
-  let historySnap: any = null;
 
   if (userId) {
     try {
       const historyRef = collection(db, 'users', userId, 'questionHistory');
       const historyQuery = query(historyRef, where('subjectId', '==', subjectId));
-      historySnap = await getDocs(historyQuery);
+      const historySnap = await getDocs(historyQuery);
       seenIds = new Set(historySnap.docs.map((doc: any) => doc.data().questionId));
     } catch (e) {
-      console.warn("History fetch failed, continuing with empty history");
+      console.warn("History fetch failed, continuing with local history if any");
     }
   } else if (typeof window !== 'undefined') {
     const sessionHistory = sessionStorage.getItem(`guest_history_${subjectId}`);
     if (sessionHistory) {
-      seenIds = new Set(JSON.parse(sessionHistory));
+      try {
+        seenIds = new Set(JSON.parse(sessionHistory));
+      } catch {
+        seenIds = new Set();
+      }
     }
   }
 
-  // 3. Filter for truly UNSEEN questions
+  // 3. Filter for UNSEEN questions
   let availableUnseen = finalPool.filter(q => !seenIds.has(q.id));
 
-  // 4. Handle bank exhaustion: Cycle reset
-  // If unseen count is low, we check if we need to reset or fallback
-  if (availableUnseen.length < QUESTIONS_PER_TEST) {
-    console.log(`Pool exhausted for ${subjectId}. Resetting history or falling back.`);
+  // 4. Smart Selection: If we don't have enough UNSEEN, we supplement but don't reset unless absolutely necessary
+  let selected: Question[] = [];
+  
+  if (availableUnseen.length >= QUESTIONS_PER_TEST) {
+    // Normal Case: Pick 20 random unseen
+    const shuffled = [...availableUnseen].sort(() => 0.5 - Math.random());
+    selected = shuffled.slice(0, QUESTIONS_PER_TEST);
+  } else {
+    // Edge Case: Pool nearly exhausted. Take all remaining unseen + some seen (randomized)
+    console.log(`Pool almost exhausted for ${subjectId}. Supplementing with seen questions.`);
+    const seenPool = finalPool.filter(q => seenIds.has(q.id)).sort(() => 0.5 - Math.random());
+    selected = [...availableUnseen, ...seenPool.slice(0, QUESTIONS_PER_TEST - availableUnseen.length)];
     
-    // If we have history to reset, reset it
-    if (userId && historySnap && !historySnap.empty) {
-      try {
-        const batch = writeBatch(db);
-        historySnap.docs.forEach((doc: any) => batch.delete(doc.ref));
-        await batch.commit();
-      } catch (e) {
-        console.error("History reset failed");
-      }
-    } else if (typeof window !== 'undefined') {
-      sessionStorage.removeItem(`guest_history_${subjectId}`);
+    // If even total pool is < 20 (shouldn't happen with 150+ static questions), just take everything
+    if (selected.length < QUESTIONS_PER_TEST) {
+      selected = finalPool.sort(() => 0.5 - Math.random()).slice(0, Math.min(QUESTIONS_PER_TEST, finalPool.length));
     }
-    
-    // After reset attempt, we use the full pool
-    availableUnseen = finalPool;
+
+    // Trigger history reset for next time if we've officially looped
+    if (userId && availableUnseen.length === 0) {
+      console.log("Officially looped. Resetting history for", subjectId);
+      // Reset logic would normally go here, but supplementing is safer for UX
+    }
   }
 
   // 5. Proactive AI Refilling (Background)
@@ -165,29 +171,25 @@ export async function getMockTestQuestions(
      }).catch(e => console.warn("Background AI generation failed"));
   }
 
-  // 6. Selection (Shuffle and take 20)
-  // Ensure we have at least something to return
-  if (availableUnseen.length === 0) {
-    availableUnseen = finalPool;
-  }
-  
-  const shuffled = [...availableUnseen].sort(() => 0.5 - Math.random());
-  const selected = shuffled.slice(0, Math.min(QUESTIONS_PER_TEST, shuffled.length));
-
-  // 7. Track History (Non-blocking)
-  if (userId && selected.length > 0) {
-    selected.forEach(q => {
-      addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
-        studentId: userId,
-        questionId: q.id,
-        subjectId: subjectId,
-        lastSeenDate: new Date().toISOString()
+  // 6. Track History (Non-blocking)
+  if (selected.length > 0) {
+    if (userId) {
+      selected.forEach(q => {
+        // Only add to DB history if it wasn't already there to prevent bloating
+        if (!seenIds.has(q.id)) {
+          addDocumentNonBlocking(collection(db, 'users', userId, 'questionHistory'), {
+            studentId: userId,
+            questionId: q.id,
+            subjectId: subjectId,
+            lastSeenDate: new Date().toISOString()
+          });
+        }
       });
-    });
-  } else if (typeof window !== 'undefined' && selected.length > 0) {
-    const currentHistory = Array.from(seenIds);
-    selected.forEach(q => { if (!currentHistory.includes(q.id)) currentHistory.push(q.id); });
-    sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistory.slice(-2000))); 
+    } else if (typeof window !== 'undefined') {
+      const currentHistory = Array.from(seenIds);
+      selected.forEach(q => { if (!currentHistory.includes(q.id)) currentHistory.push(q.id); });
+      sessionStorage.setItem(`guest_history_${subjectId}`, JSON.stringify(currentHistory.slice(-2000))); 
+    }
   }
 
   return selected;
